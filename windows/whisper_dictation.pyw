@@ -50,6 +50,7 @@ DEFAULT_CONFIG = {
     "keep_model_loaded": False,
     "ignore_words": "the, a, uh, um, huh, hmm",
     "input_device": "",
+    "auto_stop_seconds": 30,
     "sounds": True,
 }
 
@@ -63,7 +64,8 @@ CONFIG_HELP = {
     "keep_model_loaded": "true keeps the model in memory between dictations: instant start, but uses memory.",
     "ignore_words": "A sentence made up only of these words is dropped (noise).",
     "input_device": "Part of the microphone's name, or empty for the default microphone.",
-    "sounds": "Beep when dictation is ready and when it stops.",
+    "auto_stop_seconds": "Stop dictating when no words are heard for this many seconds, 0 to keep listening.",
+    "sounds": "Chime when dictation is ready and when it stops.",
 }
 
 
@@ -120,16 +122,22 @@ def open_in_editor(path):
 # Sounds
 
 
+# The same rising/falling chimes as the Linux tray app.
+SOUNDS_DIR = os.path.join(os.path.dirname(HERE), "tray", "sounds")
+
+
 def play_sound(started):
     def play():
-        tones = (660, 880) if started else (880, 660)
+        path = os.path.join(SOUNDS_DIR, "dictation-start.wav" if started else "dictation-stop.wav")
         if sys.platform == "win32":
             import winsound
 
-            for tone in tones:
-                winsound.Beep(tone, 90)
+            if os.path.exists(path):
+                winsound.PlaySound(path, winsound.SND_FILENAME)
+            else:
+                for tone in (660, 880) if started else (880, 660):
+                    winsound.Beep(tone, 90)
             return
-        path = "/usr/share/sounds/freedesktop/stereo/{:s}.oga".format("device-added" if started else "device-removed")
         if os.path.exists(path):
             subprocess.call(["paplay", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -233,8 +241,11 @@ class Dictation:
         def on_audio(data, _frames, _time, _status):
             audio.put(bytes(data))
 
+        auto_stop = float(config["auto_stop_seconds"] or 0)
+        voice_time = time.monotonic()
+
         def emit(json_text):
-            nonlocal typed_any
+            nonlocal typed_any, voice_time
             text = json.loads(json_text)["text"]
             if not text:
                 return
@@ -243,6 +254,7 @@ class Dictation:
                 return
             self.type_text((" " if typed_any else "") + text)
             typed_any = True
+            voice_time = time.monotonic()
 
         try:
             stream = sounddevice.RawInputStream(
@@ -257,7 +269,14 @@ class Dictation:
                     self._set_state("listening")
                     if config["sounds"]:
                         play_sound(True)
+                voice_time = time.monotonic()
                 while not self._stop.is_set():
+                    # Only typed words count as voice, noise doesn't keep it listening.
+                    # Speech still being heard is typed after stopping.
+                    if auto_stop > 0 and time.monotonic() - voice_time > auto_stop:
+                        sys.stderr.write("No voice for {:g} s, stopping.\n".format(auto_stop))
+                        self.stop()
+                        break
                     try:
                         data = audio.get(timeout=0.1)
                     except queue.Empty:
@@ -417,11 +436,16 @@ def run_console(print_only):
 
     dictation = Dictation(type_text, on_state, lambda message: None)
     dictation.start(config)
-    try:
-        input()
-    except EOFError:
-        pass
-    dictation.stop()
+
+    def stop_on_enter():
+        try:
+            input()
+        except EOFError:
+            pass
+        dictation.stop()
+
+    # Also ends when dictation stops by itself (`auto_stop_seconds`).
+    threading.Thread(target=stop_on_enter, daemon=True).start()
     done.wait()
     print()
 

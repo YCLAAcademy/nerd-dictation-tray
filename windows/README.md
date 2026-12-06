@@ -72,7 +72,8 @@ file's `_help` section.
 | `keep_model_loaded` | `false` | `true`: instant start, but the model stays in memory |
 | `ignore_words` | `the, a, uh, um, huh, hmm` | A sentence made up only of these is dropped |
 | `input_device` | empty | Part of the microphone's name (see `--list-mics`), empty for the default |
-| `sounds` | `true` | Beep when ready and when stopped |
+| `auto_stop_seconds` | `30` | Stop when no words are heard for this long (noise doesn't count), `0` to keep listening |
+| `sounds` | `true` | Chime when ready and when stopped (`tray\sounds\`) |
 
 Problems are written to `%APPDATA%\whisper-dictation\log.txt` (right-click → **Open log**).
 Windows' own noise suppression (Settings → System → Sound → your microphone → Audio enhancements)
