@@ -1118,6 +1118,18 @@ def text_from_vosk_pipe(
     # Utterances made up only of these words are dropped, they're typically noise (breathing, clicks).
     ignore_words_set = {w for w in ignore_words.replace(",", " ").lower().split()}
 
+    def text_is_ignored(text: str) -> bool:
+        return bool(ignore_words_set) and {w.strip(".,!?;:\"'") for w in text.lower().split()} <= ignore_words_set
+
+    def timeout_activity_from_json(json_text: str) -> str:
+        # Only recognized words count as speech for `timeout`, so noise doesn't keep dictation running.
+        if not json_text:
+            return ""
+        json_data = json.loads(json_text)
+        text = json_data.get("text", json_data.get("partial", ""))
+        assert isinstance(text, str)
+        return "" if text_is_ignored(text) else text
+
     def rec_handle_fn_wrapper_from_final_result() -> str:
         json_text = rec.FinalResult()
 
@@ -1131,7 +1143,7 @@ def text_from_vosk_pipe(
         json_data = json.loads(json_text)
         text = json_data["text"]
         assert isinstance(text, str)
-        if text and ignore_words_set and {w.strip(".,!?;:\"'") for w in text.lower().split()} <= ignore_words_set:
+        if text and text_is_ignored(text):
             if verbose >= 1:
                 sys.stderr.write("Ignored: {:s}\n".format(text))
             text = ""
@@ -1295,8 +1307,9 @@ def text_from_vosk_pipe(
             # Monitor the partial output.
             # Finish if no changes are made for `timeout` seconds.
             if use_timeout:
-                if json_text != timeout_text_prev:
-                    timeout_text_prev = json_text
+                timeout_text = timeout_activity_from_json(json_text)
+                if timeout_text != timeout_text_prev:
+                    timeout_text_prev = timeout_text
                     timeout_time_prev = time.time()
                 elif time.time() - timeout_time_prev > timeout:
                     if code == 0:

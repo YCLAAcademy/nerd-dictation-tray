@@ -39,6 +39,7 @@ Stored in `~/.config/nerd-dictation/tray.json`:
 | nerd-dictation | Path to the `nerd-dictation` script |
 | Model folder | VOSK model to use (empty = `~/.config/nerd-dictation/model`) |
 | Audio input | `parec`, `pw-cat` or `sox` |
+| Stop when no voice is heard | On by default: after this many seconds (default 30) without recognized words, dictation stops by itself, with the stop sound. Noise and stray words don't count as voice. Uses nerd-dictation's `--timeout`. |
 | Use Whisper | Off by default. Use Whisper (faster-whisper) instead of VOSK: much more accurate, with punctuation and capitals. Types each sentence when you pause, not word by word. Takes a few seconds longer to start. |
 | Whisper model | `large-v3-turbo` (default, 1.6 GB), `distil-large-v3` (English only), `medium`, `small`, `base`, or a model folder path. Downloaded on first use, then offline. |
 | Run on | Auto (GPU when available), GPU, or CPU (saves battery; use `small` or `base`) |
@@ -47,5 +48,5 @@ Stored in `~/.config/nerd-dictation/tray.json`:
 | Noise suppression | Dictate through a WebRTC-filtered copy of the default mic ("Dictation Mic", PulseAudio `module-echo-cancel`) that removes background noise and breathing. Other apps keep the normal mic. `parec` input only. |
 | Dictation mic level | Volume (30–150%) of the filtered mic only, applied live. Lower it if breathing still gets typed. |
 | Stray words | Drop utterances made up only of these words (default `the, a, uh, um, huh, hmm`), which VOSK often hears in noise. Uses nerd-dictation's `--ignore-words`. |
-| Sounds | Play a sound when dictation is ready and when it has fully stopped; pick and preview the files |
+| Sounds | Play a sound when dictation is ready and when it has fully stopped; pick and preview the files (default: the rising/falling chimes in `tray/sounds/`) |
 | Start on login | Adds/removes `~/.config/autostart/nerd-dictation-tray.desktop` |

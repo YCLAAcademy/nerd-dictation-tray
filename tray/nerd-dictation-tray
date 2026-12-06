@@ -44,7 +44,8 @@ ICON_IDLE = "microphone-sensitivity-muted-symbolic"
 ICON_ACTIVE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "icons", "mic-green.svg")
 if not os.path.isfile(ICON_ACTIVE):
     ICON_ACTIVE = "microphone-sensitivity-high-symbolic"
-COOKIE_FILE = os.path.join(tempfile.gettempdir(), "nerd-dictation.cookie")
+SOUNDS_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "sounds")
+COOKIE_FILE =os.path.join(tempfile.gettempdir(), "nerd-dictation.cookie")
 
 
 def running_dictation_pid():
@@ -110,6 +111,9 @@ DEFAULT_CONFIG = {
     "mic_level": 100,  # Volume (%) of the noise-suppressed dictation mic.
     "ignore_words_enabled": True,
     "ignore_words": "the, a, uh, um, huh, hmm",
+    # Stop dictating after this long without speech (nerd-dictation's `--timeout`).
+    "auto_stop_enabled": True,
+    "auto_stop_seconds": 30,
     # Optional Whisper engine (faster-whisper) instead of VOSK.
     "whisper_enabled": False,
     "whisper_model": "large-v3-turbo",
@@ -117,11 +121,14 @@ DEFAULT_CONFIG = {
     "whisper_language": "",
     "whisper_pause": 0.6,
     "sounds": True,
+    # Rising/falling chimes shipped in `tray/sounds/` (most system sounds are very short or very quiet).
     "sound_begin": first_existing(
+        os.path.join(SOUNDS_DIR, "dictation-start.wav"),
         "/usr/share/sounds/LinuxMint/stereo/button-toggle-on.ogg",
         "/usr/share/sounds/freedesktop/stereo/device-added.oga",
     ),
     "sound_end": first_existing(
+        os.path.join(SOUNDS_DIR, "dictation-stop.wav"),
         "/usr/share/sounds/LinuxMint/stereo/button-toggle-off.ogg",
         "/usr/share/sounds/freedesktop/stereo/device-removed.oga",
     ),
@@ -386,6 +393,17 @@ class SettingsDialog(Gtk.Dialog):
         grid.attach(self.input_combo, 1, row, 1, 1)
         row += 1
 
+        self.auto_stop_check = Gtk.CheckButton(label="Stop when no voice is heard for:")
+        self.auto_stop_spin = Gtk.SpinButton.new_with_range(5, 600, 5)
+        self.auto_stop_spin.set_tooltip_text("Seconds of silence before dictation stops by itself.")
+        auto_stop_box = Gtk.Box(spacing=6)
+        auto_stop_box.pack_start(self.auto_stop_spin, False, False, 0)
+        auto_stop_box.pack_start(self._label("seconds"), False, False, 0)
+        grid.attach(self.auto_stop_check, 0, row, 1, 1)
+        grid.attach(auto_stop_box, 1, row, 1, 1)
+        self.auto_stop_check.bind_property("active", self.auto_stop_spin, "sensitive", 2)  # SYNC_CREATE
+        row += 1
+
         grid.attach(Gtk.Separator(), 0, row, 2, 1)
         row += 1
         self.autostart_check = Gtk.CheckButton(label="Start this tray app when I log in")
@@ -581,6 +599,8 @@ class SettingsDialog(Gtk.Dialog):
         self._set_file(self.script_chooser, cfg["nerd_dictation"], os.path.expanduser("~"))
         self._set_file(self.model_chooser, cfg["model_dir"], CONFIG_DIR)
         self.input_combo.set_active_id(cfg["input"])
+        self.auto_stop_check.set_active(cfg["auto_stop_enabled"])
+        self.auto_stop_spin.set_value(cfg["auto_stop_seconds"])
         self.noise_check.set_active(cfg["noise_suppression"])
         self.level_scale.set_value(cfg["mic_level"])
         self.ignore_check.set_active(cfg["ignore_words_enabled"])
@@ -601,6 +621,8 @@ class SettingsDialog(Gtk.Dialog):
             "shortcut_end": self.end_btn.accel,
             "model_dir": self.model_chooser.get_filename() or "",
             "input": self.input_combo.get_active_id() or "PAREC",
+            "auto_stop_enabled": self.auto_stop_check.get_active(),
+            "auto_stop_seconds": self.auto_stop_spin.get_value_as_int(),
             "noise_suppression": self.noise_check.get_active(),
             "mic_level": int(self.level_scale.get_value()),
             "ignore_words_enabled": self.ignore_check.get_active(),
@@ -742,6 +764,9 @@ class TrayApp:
             model = self.config.get("model_dir")
             if model and os.path.isdir(model):
                 cmd.append("--vosk-model-dir=" + model)
+        if self.config.get("auto_stop_enabled") and self.config.get("auto_stop_seconds", 0) > 0:
+            # Ends like a normal stop (last words typed, stop sound played).
+            cmd.append("--timeout={:d}".format(int(self.config["auto_stop_seconds"])))
         words = self.config.get("ignore_words", "").strip()
         if self.config.get("ignore_words_enabled") and words:
             cmd.append("--ignore-words=" + words)

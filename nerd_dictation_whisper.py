@@ -91,8 +91,6 @@ class WhisperRecognizer:
         self._utterance_frames_max = round(UTTERANCE_SECONDS_MAX / FRAME_SECONDS)
 
         self._noise_rms: Optional[float] = None
-        # Counts frames of speech heard, reported in `PartialResult` so time-outs see activity.
-        self._speech_total = 0
         self.Reset()
 
         # The first transcription is slow (GPU warm-up), do it now rather than on the first words.
@@ -128,7 +126,8 @@ class WhisperRecognizer:
         return done
 
     def PartialResult(self) -> str:
-        return json.dumps({"partial": "", "speech": self._speech_total})
+        # Time-outs only count transcribed words; speech still buffered is transcribed on exit.
+        return json.dumps({"partial": ""})
 
     def FinalResult(self) -> str:
         """Return the last transcribed utterance, transcribing any speech still buffered."""
@@ -157,7 +156,6 @@ class WhisperRecognizer:
         self._frames.append(frame)
         if self._is_speech(frame):
             self._speech_frames += 1
-            self._speech_total += 1
             self._silent_frames = 0
         elif self._speech_frames:
             self._silent_frames += 1
