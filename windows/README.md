@@ -22,7 +22,8 @@ py -m pip install -r windows\requirements.txt
 **Python Install Manager** from the Microsoft Store and run `py install 3.12`.)
 
 The Microsoft Visual C++ Redistributable is needed by Whisper's engine; without it you get
-"Could not find module ...ctranslate2.dll". If winget is slow, download it from
+"Could not find module ...ctranslate2.dll". If it's missing, the app starts downloading the installer in your
+browser the first time you dictate: run it and try again. Or download it yourself from
 <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 
 ## Test

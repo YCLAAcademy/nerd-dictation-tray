@@ -168,15 +168,32 @@ def find_input_device(name):
 
 
 
+VC_RUNTIME_URL = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 VC_RUNTIME_HINT = (
-    "Whisper's engine (ctranslate2.dll) can't load. Install the Microsoft Visual C++ Redistributable "
-    "(https://aka.ms/vs/17/release/vc_redist.x64.exe) and try again."
-)
+    "Whisper's engine (ctranslate2.dll) can't load: the Microsoft Visual C++ Redistributable is missing. "
+    "Its installer is downloading in your browser ({:s}), run it and try again."
+).format(VC_RUNTIME_URL)
+_vc_runtime_opened = False
+
+
+def open_vc_runtime_download():
+    # Once per run, so retrying doesn't download it again and again.
+    global _vc_runtime_opened
+    if _vc_runtime_opened:
+        return
+    _vc_runtime_opened = True
+    try:
+        import webbrowser
+
+        webbrowser.open(VC_RUNTIME_URL)
+    except Exception as ex:
+        sys.stderr.write("Couldn't open {:s}: {:s}\n".format(VC_RUNTIME_URL, str(ex)))
 
 
 def missing_vc_runtime(ex):
     # On a fresh Windows, ctranslate2.dll fails to load without the Visual C++ runtime.
     return sys.platform == "win32" and isinstance(ex, OSError) and "ctranslate2" in str(ex).lower()
+
 
 class Dictation:
     """Records the microphone and types what's said, on a background thread."""
@@ -306,6 +323,7 @@ class Dictation:
             message = str(ex)
             if missing_vc_runtime(ex):
                 message = VC_RUNTIME_HINT + "\n\n" + message
+                open_vc_runtime_download()
             sys.stderr.write("Dictation failed: {:s}\n".format(message))
             self.on_error(message)
         finally:
