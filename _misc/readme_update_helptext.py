@@ -93,7 +93,7 @@ def main():
         help_output[0]
     )
 
-    with open("readme.rst", "r", encoding="utf-8") as f:
+    with open("readme-command-line.rst", "r", encoding="utf-8") as f:
         data = f.read()
 
     help_begin_text = ".. BEGIN HELP TEXT"
@@ -112,7 +112,7 @@ def main():
 
     data_update = data[:help_begin_index] + "".join(help_output) + data[help_end_index:]
 
-    with open("readme.rst", "w", encoding="utf-8") as f:
+    with open("readme-command-line.rst", "w", encoding="utf-8") as f:
         f.write(data_update)
 
 
