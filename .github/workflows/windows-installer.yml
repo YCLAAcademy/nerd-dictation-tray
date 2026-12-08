@@ -91,3 +91,5 @@ jobs:
           body_path: dist/notes.md
           name: Nerd Dictation Tray ${{ steps.version.outputs.version }}
           draft: true
+          # Tags like v1.2-rc1 are test versions: install.ps1's "latest" skips them.
+          prerelease: ${{ contains(github.ref_name, '-') }}

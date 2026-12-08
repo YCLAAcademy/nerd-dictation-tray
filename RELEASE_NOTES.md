@@ -1,5 +1,14 @@
 # Release Notes
 
+## 1.2
+
+- Smaller Windows download: the installer is about 55 MB instead of 76 MB
+  (FFmpeg and an optional download accelerator are left out, dictation doesn't need them).
+- Opening Nerd Dictation while it's already running now says so and where to find it, instead of nothing.
+- Install a specific version with that release's `install.ps1`:
+  `irm https://github.com/YCLAAcademy/nerd-dictation-tray/releases/download/v1.2/install.ps1 | iex`
+- The one-line install no longer waits after the installer has finished.
+
 ## 1.1
 
 Windows without Python: an installer and a portable version.

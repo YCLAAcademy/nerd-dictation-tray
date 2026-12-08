@@ -21,7 +21,7 @@ import threading
 import time
 
 APP_NAME = "Nerd Dictation"
-VERSION = "1.1"
+VERSION = "1.2"
 # Packaged as an .exe by PyInstaller (see windows/build/), its files are unpacked in sys._MEIPASS.
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(os.path.realpath(__file__))
