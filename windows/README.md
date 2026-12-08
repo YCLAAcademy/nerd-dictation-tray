@@ -23,12 +23,6 @@ Or in PowerShell, this downloads the latest installer and runs it:
 irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
 ```
 
-For a specific version instead of the latest:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1))) 1.1
-```
-
 Windows may warn "Windows protected your PC" because the app isn't code-signed:
 click **More info** → **Run anyway**.
 
