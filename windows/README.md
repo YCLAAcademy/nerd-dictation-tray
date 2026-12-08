@@ -13,7 +13,7 @@ In PowerShell or Command Prompt:
 
 ```bat
 winget install Git.Git Python.Python.3.12
-git clone -b whisper-engine https://github.com/YCLAAcademy/nerd-dictation-tray.git
+git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
 cd nerd-dictation-tray
 py -m pip install -r windows\requirements.txt
 ```
