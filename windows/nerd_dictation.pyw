@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Whisper Dictation: offline voice typing from the system tray, for Windows (also runs on Linux).
+Nerd Dictation: offline voice typing from the system tray, for Windows (also runs on Linux).
 
 Press the hotkey (default Ctrl+Alt+D), speak, and each sentence is typed into the active window
 when you pause. Uses the Whisper engine from ``nerd_dictation_whisper.py`` (in the folder above).
 
-    pythonw whisper_dictation.pyw            # tray app
-    python whisper_dictation.pyw --console   # no tray: dictate until Enter is pressed
+    pythonw nerd_dictation.pyw            # tray app
+    python nerd_dictation.pyw --console   # no tray: dictate until Enter is pressed
 """
 
 import argparse
@@ -20,9 +20,18 @@ import sys
 import threading
 import time
 
-APP_NAME = "Whisper Dictation"
+APP_NAME = "Nerd Dictation"
 HERE = os.path.dirname(os.path.realpath(__file__))
-CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~/.config"), "whisper-dictation")
+_CONFIG_BASE = os.environ.get("APPDATA") or os.path.expanduser("~/.config")
+# On Linux ~/.config/nerd-dictation belongs to nerd-dictation itself, keep this app's files apart.
+CONFIG_DIR = os.path.join(_CONFIG_BASE, "nerd-dictation") if os.environ.get("APPDATA") else \
+    os.path.join(_CONFIG_BASE, "nerd-dictation", "windows-app")
+_OLD_CONFIG_DIR = os.path.join(_CONFIG_BASE, "whisper-dictation")  # Before the app was renamed.
+if os.path.isdir(_OLD_CONFIG_DIR) and not os.path.exists(CONFIG_DIR):
+    try:
+        os.rename(_OLD_CONFIG_DIR, CONFIG_DIR)
+    except OSError:
+        pass
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 LOG_FILE = os.path.join(CONFIG_DIR, "log.txt")
 
@@ -361,9 +370,17 @@ def make_icon(state):
     return image
 
 
-def shortcut_paths():
+def shortcut_paths(name=APP_NAME):
     programs = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
-    return (os.path.join(programs, APP_NAME + ".lnk"), os.path.join(programs, "Startup", APP_NAME + ".lnk"))
+    return (os.path.join(programs, name + ".lnk"), os.path.join(programs, "Startup", name + ".lnk"))
+
+
+def remove_old_shortcuts():
+    # Shortcuts from before the app was renamed, they point to whisper_dictation.pyw which is gone.
+    for link in shortcut_paths("Whisper Dictation"):
+        if os.path.exists(link):
+            os.remove(link)
+            print("Removed", link)
 
 
 def install_shortcuts(startup):
@@ -377,6 +394,7 @@ def install_shortcuts(startup):
     os.makedirs(CONFIG_DIR, exist_ok=True)
     icon = os.path.join(CONFIG_DIR, "icon.ico")
     make_icon("idle").save(icon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    remove_old_shortcuts()
     start_menu, startup_link = shortcut_paths()
     links = [start_menu] + ([startup_link] if startup else [])
 
@@ -398,6 +416,7 @@ def install_shortcuts(startup):
 
 
 def uninstall_shortcuts():
+    remove_old_shortcuts()
     for link in shortcut_paths():
         if os.path.exists(link):
             os.remove(link)
@@ -432,7 +451,7 @@ class TrayApp:
             pystray.MenuItem("Open log", lambda: open_in_editor(LOG_FILE)),
             pystray.MenuItem("Exit", self.quit),
         )
-        self.icon = pystray.Icon("whisper-dictation", make_icon("idle"), APP_NAME, menu)
+        self.icon = pystray.Icon("nerd-dictation", make_icon("idle"), APP_NAME, menu)
         self.on_state("idle")
 
     def run(self):
@@ -531,7 +550,7 @@ def main():
     parser.add_argument("--print", dest="print_only", action="store_true",
                         help="With --console, print the text instead of typing it.")
     parser.add_argument("--list-mics", action="store_true", help="List the microphones and exit.")
-    parser.add_argument("--install", action="store_true", help="Add Whisper Dictation to the Start menu.")
+    parser.add_argument("--install", action="store_true", help="Add Nerd Dictation to the Start menu.")
     parser.add_argument("--startup", action="store_true", help="With --install, also start it when you log in.")
     parser.add_argument("--uninstall", action="store_true", help="Remove the Start menu and login shortcuts.")
     args = parser.parse_args()

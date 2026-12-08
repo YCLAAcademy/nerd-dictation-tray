@@ -61,7 +61,7 @@ In PowerShell:
    git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
    cd nerd-dictation-tray
    py -m pip install -r windows\requirements.txt
-   pyw windows\whisper_dictation.pyw
+   pyw windows\nerd_dictation.pyw
 
 See the `Windows guide <windows/README.md>`_ for testing, start-on-login and settings.
 

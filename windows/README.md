@@ -1,4 +1,4 @@
-# Whisper Dictation (Windows)
+# Nerd Dictation (Windows)
 
 Offline voice typing from the system tray, using the same Whisper engine as nerd-dictation
 (`nerd_dictation_whisper.py` in the folder above, keep both together).
@@ -29,8 +29,8 @@ install the X64 version and try again.
 ## Test
 
 ```bat
-py windows\whisper_dictation.pyw --list-mics
-py windows\whisper_dictation.pyw --console --print
+py windows\nerd_dictation.pyw --list-mics
+py windows\nerd_dictation.pyw --console --print
 ```
 
 `--console --print` shows what it hears in the terminal instead of typing it: wait for
@@ -40,7 +40,7 @@ py windows\whisper_dictation.pyw --console --print
 ## Run
 
 ```bat
-pyw windows\whisper_dictation.pyw
+pyw windows\nerd_dictation.pyw
 ```
 
 A grey microphone appears in the tray (it may be under the **^** arrow). Its colour shows the state:
@@ -50,10 +50,10 @@ and stop. Right-click for Settings, the log and Exit.
 ### Start menu and login
 
 ```bat
-py windows\whisper_dictation.pyw --install
+py windows\nerd_dictation.pyw --install
 ```
 
-adds **Whisper Dictation** to the Start menu, with the microphone icon. Add `--startup` to also start it
+adds **Nerd Dictation** to the Start menu, with the microphone icon. Add `--startup` to also start it
 when you log in, and `--uninstall` removes both shortcuts. Run it again with the same Python if you move the folder.
 
 ## GPU or CPU
@@ -70,7 +70,7 @@ cuDNN 9 libraries are also needed, without them it falls back to the CPU.
 
 ## Settings
 
-Right-click → **Settings…** opens `%APPDATA%\whisper-dictation\config.json` in Notepad.
+Right-click → **Settings…** opens `%APPDATA%\nerd-dictation\config.json` in Notepad.
 Save it and the changes apply (the model changes on the next dictation). Each setting is explained in the
 file's `_help` section.
 
@@ -87,6 +87,6 @@ file's `_help` section.
 | `auto_stop_seconds` | `30` | Stop when no words are heard for this long (noise doesn't count), `0` to keep listening |
 | `sounds` | `true` | Chime when ready and when stopped (`tray\sounds\`) |
 
-Problems are written to `%APPDATA%\whisper-dictation\log.txt` (right-click → **Open log**).
+Problems are written to `%APPDATA%\nerd-dictation\log.txt` (right-click → **Open log**).
 Windows' own noise suppression (Settings → System → Sound → your microphone → Audio enhancements)
 helps in noisy rooms.
