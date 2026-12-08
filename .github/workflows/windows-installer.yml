@@ -1,4 +1,4 @@
-# Builds the Windows installer (NerdDictation-Setup-<version>.exe).
+# Builds the Windows installer (NerdDictation-Setup-<version>.exe) and a portable zip.
 # On a version tag (v1.0, ...) it's attached to the GitHub release; run it by hand to just get the file.
 name: Windows installer
 
@@ -14,9 +14,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -53,15 +53,23 @@ jobs:
           & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" windows\build\installer.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - uses: actions/upload-artifact@v4
+      - name: Portable zip (no installation needed)
+        shell: pwsh
+        run: Compress-Archive -Path "dist\Nerd Dictation" -DestinationPath "dist\NerdDictation-Portable-${{ steps.version.outputs.version }}.zip"
+
+      - uses: actions/upload-artifact@v5
         with:
-          name: NerdDictation-Setup-${{ steps.version.outputs.version }}
-          path: dist/NerdDictation-Setup-*.exe
+          name: NerdDictation-${{ steps.version.outputs.version }}
+          path: |
+            dist/NerdDictation-Setup-*.exe
+            dist/NerdDictation-Portable-*.zip
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/NerdDictation-Setup-*.exe
+          files: |
+            dist/NerdDictation-Setup-*.exe
+            dist/NerdDictation-Portable-*.zip
           body_path: RELEASE_NOTES.md
           draft: true

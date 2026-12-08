@@ -207,10 +207,49 @@ def missing_vc_runtime(ex):
     return sys.platform == "win32" and isinstance(ex, OSError) and "ctranslate2" in str(ex).lower()
 
 
+MODEL_SIZES = {
+    "tiny": "75 MB", "base": "145 MB", "small": "480 MB", "medium": "1.5 GB",
+    "distil-large-v3": "1.5 GB", "large-v3-turbo": "1.6 GB", "large-v3": "3 GB",
+}
+
+
+class DownloadDeclined(Exception):
+    pass
+
+
+def model_downloaded(model):
+    if os.path.isdir(model):
+        return True
+    try:
+        from faster_whisper.utils import download_model
+
+        download_model(model, local_files_only=True)
+        return True
+    except Exception:
+        return False
+
+
+def ask_to_download(model):
+    """Ask before downloading a speech model (only needed once). True to go ahead."""
+    text = (
+        "Nerd Dictation needs to download the speech model \"{:s}\" ({:s}) once.\n\n"
+        "After that it works offline, nothing you say ever leaves your computer.\n\nDownload it now?"
+    ).format(model, MODEL_SIZES.get(model, "size unknown"))
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    MB_YESNO, MB_ICONQUESTION, MB_SETFOREGROUND, MB_TOPMOST, IDYES = 0x4, 0x20, 0x10000, 0x40000, 6
+    flags = MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND | MB_TOPMOST
+    return ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, flags) == IDYES
+
+
 class Dictation:
     """Records the microphone and types what's said, on a background thread."""
 
-    def __init__(self, type_text, on_state, on_error):
+    def __init__(self, type_text, on_state, on_error, confirm_download=None):
+        # Called with the model name before it's downloaded, returns False to cancel.
+        self.confirm_download = confirm_download
         self.type_text = type_text
         self.on_state = on_state
         self.on_error = on_error
@@ -260,6 +299,11 @@ class Dictation:
                 return self._rec
             self._rec = self._rec_key = None
             gc.collect()
+            if self.confirm_download is not None and not model_downloaded(model):
+                if not self.confirm_download(model):
+                    raise DownloadDeclined(
+                        "The speech model wasn't downloaded, dictation needs it. "
+                        "Start dictation again to download it, or pick a smaller model in Settings.")
             options = dict(model=model, language=config["language"], pause=float(config["pause"]), verbose=1)
             try:
                 rec = engine.WhisperRecognizer(SAMPLE_RATE, device=config["device"], **options)
@@ -462,7 +506,7 @@ class TrayApp:
             save_config(self.config)
         self.config_mtime = config_mtime()
         self.hotkeys = None
-        self.dictation = Dictation(self.typer.type, self.on_state, self.on_error)
+        self.dictation = Dictation(self.typer.type, self.on_state, self.on_error, confirm_download=ask_to_download)
 
         menu = pystray.Menu(
             pystray.MenuItem(
