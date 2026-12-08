@@ -10,6 +10,39 @@ Everything runs on your own computer: no account, no cloud, no audio leaves the 
 .. image:: tray/screenshots/cover.png
    :alt: The tray icon off and listening, its right-click menu, and a sentence being typed into an editor
 
+Windows
+=======
+
+1. Download **NerdDictation-Setup-<version>.exe** from the
+   `latest release <https://github.com/YCLAAcademy/nerd-dictation-tray/releases/latest>`__ and run it.
+   No administrator rights or Python needed.
+   (Can't install programs? Take **NerdDictation-Portable-<version>.zip**, extract it and double-click
+   ``Nerd Dictation.exe``.)
+2. Open **Nerd Dictation** from the Start menu, a microphone appears in the tray.
+3. Press **Ctrl+Alt+D** and speak. The first time, it asks to download the speech model.
+
+More in the `Windows guide <windows/README.md>`_, including running it from source.
+
+Linux
+=====
+
+.. code-block:: sh
+
+   sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 gir1.2-keybinder-3.0 xdotool
+   pip3 install vosk faster-whisper
+   git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
+   cd nerd-dictation-tray
+   tray/install.sh          # adds Nerd Dictation to the applications menu
+   tray/nerd-dictation-tray
+
+Press **Ctrl+Alt+D** and speak. Tick **Use Whisper** in Settings for punctuation and capitals
+(its model downloads on first use), VOSK needs a model, see `Install`_.
+Needs X11, global shortcuts don't work on Wayland. More in the `Tray app guide <tray/README.md>`_.
+
+
+What It Adds
+============
+
 This is a fork of `nerd-dictation <https://github.com/ideasman42/nerd-dictation>`__ by Campbell Barton,
 the command-line dictation tool for Linux. It keeps that tool and adds:
 
@@ -30,45 +63,6 @@ Noise Suppression
    while other apps keep the normal mic.
 Windows App
    The same tray experience on Windows, using the Whisper engine.
-
-
-Quick Start
-===========
-
-Linux
------
-
-.. code-block:: sh
-
-   sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 gir1.2-keybinder-3.0 xdotool
-   pip3 install vosk faster-whisper
-   git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
-   cd nerd-dictation-tray
-   tray/nerd-dictation-tray
-
-The tray needs X11 (global shortcuts don't work on Wayland). ``tray/install.sh`` adds it to the applications menu.
-VOSK needs a model, see `Install`_ below; or tick **Use Whisper** in Settings, which downloads its model on first use.
-All settings, with screenshots, are described in the `Tray app guide <tray/README.md>`_.
-
-Windows
--------
-
-Download from the `latest release <https://github.com/YCLAAcademy/nerd-dictation-tray/releases/latest>`__:
-
-- **NerdDictation-Setup-<version>.exe**: the installer, no administrator rights needed.
-- **NerdDictation-Portable-<version>.zip**: no installation, extract it and double-click ``Nerd Dictation.exe``.
-
-Python isn't needed for either. To run it from source instead, in PowerShell:
-
-.. code-block:: bat
-
-   winget install Git.Git Python.Python.3.12 Microsoft.VCRedist.2015+.x64
-   git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
-   cd nerd-dictation-tray
-   py -m pip install -r windows\requirements.txt
-   pyw windows\nerd_dictation.pyw
-
-See the `Windows guide <windows/README.md>`_ for testing, start-on-login and settings.
 
 
 Which Engine?
