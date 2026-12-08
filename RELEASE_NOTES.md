@@ -30,10 +30,13 @@ Built on [nerd-dictation](https://github.com/ideasman42/nerd-dictation) by Campb
 
 ### Windows app
 
+- Download the installer (`NerdDictation-Setup-1.0.exe`) or the portable zip (`NerdDictation-Portable-1.0.zip`)
+  below, no Python needed. No administrator rights needed either.
+- Asks before downloading the speech model (once, then it works offline).
 - The same tray experience on Windows, using the Whisper engine: shortcut, chimes, auto-stop,
   noise word filter.
 - Settings window with the same tabs as on Linux.
-- `--install` adds Nerd Dictation to the Start menu, `--startup` starts it when you log in.
+- From source: `--install` adds Nerd Dictation to the Start menu, `--startup` starts it when you log in.
 - If the Microsoft Visual C++ runtime is missing, it says so and opens Microsoft's download page.
 
 ### nerd-dictation

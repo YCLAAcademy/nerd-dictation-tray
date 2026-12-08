@@ -53,7 +53,12 @@ All settings, with screenshots, are described in the `Tray app guide <tray/READM
 Windows
 -------
 
-In PowerShell:
+Download from the `latest release <https://github.com/YCLAAcademy/nerd-dictation-tray/releases/latest>`__:
+
+- **NerdDictation-Setup-<version>.exe**: the installer, no administrator rights needed.
+- **NerdDictation-Portable-<version>.zip**: no installation, extract it and double-click ``Nerd Dictation.exe``.
+
+Python isn't needed for either. To run it from source instead, in PowerShell:
 
 .. code-block:: bat
 

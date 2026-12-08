@@ -7,7 +7,25 @@ with punctuation and capitals. Press Ctrl+Alt+D again to stop.
 
 It's written for Windows and also runs on Linux (X11). nerd-dictation and its tray app are Linux only.
 
-## Install
+## Download
+
+From the [latest release](https://github.com/YCLAAcademy/nerd-dictation-tray/releases/latest), pick one:
+
+- **`NerdDictation-Setup-<version>.exe`**, the installer: run it and follow the steps.
+  It installs for your user only (no administrator rights), adds **Nerd Dictation** to the Start menu,
+  and can start it when you log in. Uninstall it from Settings → Apps.
+- **`NerdDictation-Portable-<version>.zip`**, no installation: right-click → **Extract All**,
+  open the extracted folder and double-click **`Nerd Dictation.exe`**. Useful where installing isn't allowed.
+
+Windows may warn "Windows protected your PC" because the app isn't code-signed:
+click **More info** → **Run anyway**.
+
+The first time you dictate, it asks to download the speech model (`small`, 480 MB, or `large-v3-turbo`,
+1.6 GB, with an NVIDIA GPU). After that it works offline.
+
+Both include everything they need, Python isn't required. To run it from the source code instead, see below.
+
+## Install from source
 
 In PowerShell or Command Prompt:
 
