@@ -13,19 +13,19 @@ Everything runs on your own computer: no account, no cloud, no audio leaves the 
 Windows
 =======
 
-1. Download **NerdDictation-Setup-<version>.exe** from the
-   `latest release <https://github.com/YCLAAcademy/nerd-dictation-tray/releases/latest>`__ and run it.
-   No administrator rights or Python needed.
-   (Can't install programs? Take **NerdDictation-Portable-<version>.zip**, extract it and double-click
-   ``Nerd Dictation.exe``.)
-2. Open **Nerd Dictation** from the Start menu, a microphone appears in the tray.
-3. Press **Ctrl+Alt+D** and speak. The first time, it asks to download the speech model.
-
-Or in PowerShell, which downloads the latest installer and runs it:
+In PowerShell, this downloads the latest installer and runs it (no administrator rights or Python needed):
 
 .. code-block:: powershell
 
    irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
+
+Then open **Nerd Dictation** from the Start menu and press **Ctrl+Alt+D** to dictate.
+The first time, it asks to download the speech model.
+
+Or download from the `latest release <https://github.com/YCLAAcademy/nerd-dictation-tray/releases/latest>`__:
+**NerdDictation-Setup-<version>.exe** (installer), or **NerdDictation-Portable-<version>.zip** if you can't install
+programs: extract it and double-click ``Nerd Dictation.exe``.
+Windows may say "Windows protected your PC" (the app isn't code-signed): click **More info**, **Run anyway**.
 
 More in the `Windows guide <windows/README.md>`_, including running it from source.
 
