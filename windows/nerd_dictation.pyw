@@ -22,6 +22,8 @@ import time
 
 APP_NAME = "Nerd Dictation"
 VERSION = "1.0"
+# Packaged as an .exe by PyInstaller (see windows/build/), its files are unpacked in sys._MEIPASS.
+FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(os.path.realpath(__file__))
 _CONFIG_BASE = os.environ.get("APPDATA") or os.path.expanduser("~/.config")
 # On Linux ~/.config/nerd-dictation belongs to nerd-dictation itself, keep this app's files apart.
@@ -133,7 +135,7 @@ def open_in_editor(path):
 
 
 # The same rising/falling chimes as the Linux tray app.
-SOUNDS_DIR = os.path.join(os.path.dirname(HERE), "tray", "sounds")
+SOUNDS_DIR = os.path.join(sys._MEIPASS, "sounds") if FROZEN else os.path.join(os.path.dirname(HERE), "tray", "sounds")
 
 
 def play_sound(started):
@@ -384,11 +386,16 @@ def remove_old_shortcuts():
             print("Removed", link)
 
 
-def create_shortcuts(links):
-    # pythonw.exe runs it without a console window.
+def app_command():
+    """The program and arguments that start this app without a console window."""
+    if FROZEN:
+        return sys.executable, []
     pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-    if not os.path.exists(pythonw):
-        pythonw = sys.executable
+    return (pythonw if os.path.exists(pythonw) else sys.executable), [os.path.realpath(__file__)]
+
+
+def create_shortcuts(links):
+    program, args = app_command()
     os.makedirs(CONFIG_DIR, exist_ok=True)
     icon = os.path.join(CONFIG_DIR, "icon.ico")
     make_icon("idle").save(icon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
@@ -402,8 +409,8 @@ def create_shortcuts(links):
             "$l = $s.CreateShortcut({link}); $l.TargetPath = {target}; $l.Arguments = {args}; "
             "$l.WorkingDirectory = {cwd}; $l.IconLocation = {icon}; $l.Description = {desc}; $l.Save()\n"
         ).format(
-            link=ps_quote(link), target=ps_quote(pythonw), args=ps_quote('"{:s}"'.format(os.path.realpath(__file__))),
-            cwd=ps_quote(HERE), icon=ps_quote(icon), desc=ps_quote("Offline voice typing from the system tray"),
+            link=ps_quote(link), target=ps_quote(program), args=ps_quote(" ".join('"{:s}"'.format(a) for a in args)),
+            cwd=ps_quote(os.path.dirname(program) if FROZEN else HERE), icon=ps_quote(icon), desc=ps_quote("Offline voice typing from the system tray"),
         )
     subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], check=True,
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -817,10 +824,8 @@ class SettingsWindow:
 
 def open_settings():
     """Open the Settings window in its own process (Tk and the tray icon each need their own main loop)."""
-    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-    if not os.path.exists(pythonw):
-        pythonw = sys.executable
-    subprocess.Popen([pythonw, os.path.realpath(__file__), "--settings"])
+    program, args = app_command()
+    subprocess.Popen([program] + args + ["--settings"])
 
 
 def run_settings():
@@ -869,6 +874,32 @@ def run_console(print_only):
     print()
 
 
+def self_check():
+    """Load everything the app needs (used by the installer build), return the exit code."""
+    failed = 0
+    for name in ("faster_whisper", "ctranslate2", "onnxruntime", "av", "sounddevice", "pystray", "pynput.keyboard",
+                 "tkinter", "PIL.ImageTk"):
+        try:
+            __import__(name)
+            sys.stderr.write("ok      {:s}\n".format(name))
+        except Exception as ex:
+            failed = 1
+            sys.stderr.write("FAILED  {:s}: {:s}\n".format(name, str(ex)))
+    for path in (os.path.join(SOUNDS_DIR, "dictation-start.wav"),):
+        if not os.path.exists(path):
+            failed = 1
+            sys.stderr.write("MISSING {:s}\n".format(path))
+    try:
+        import faster_whisper.vad as vad
+
+        vad.get_vad_model()
+        sys.stderr.write("ok      voice activity model\n")
+    except Exception as ex:
+        failed = 1
+        sys.stderr.write("FAILED  voice activity model: {:s}\n".format(str(ex)))
+    return failed
+
+
 def main():
     parser = argparse.ArgumentParser(description=APP_NAME)
     parser.add_argument("--version", action="version", version="{:s} {:s}".format(APP_NAME, VERSION))
@@ -880,6 +911,7 @@ def main():
     parser.add_argument("--startup", action="store_true", help="With --install, also start it when you log in.")
     parser.add_argument("--uninstall", action="store_true", help="Remove the Start menu and login shortcuts.")
     parser.add_argument("--settings", action="store_true", help="Open the Settings window.")
+    parser.add_argument("--check", action="store_true", help=argparse.SUPPRESS)  # Checks a build loads its parts.
     args = parser.parse_args()
 
     if args.settings:
@@ -893,6 +925,8 @@ def main():
         uninstall_shortcuts()
         return
 
+    if args.check:
+        sys.exit(self_check())
     if args.list_mics:
         import sounddevice
 

@@ -7,3 +7,10 @@ __pycache__/
 
 # Fallback location used for the language model.
 /model
+
+# Except the GitHub workflows.
+!.github/
+
+# PyInstaller output (windows/build/ holds its recipe and is kept).
+/build/
+/dist/
