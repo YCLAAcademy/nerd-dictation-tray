@@ -19,6 +19,7 @@ In PowerShell, this downloads the latest installer and runs it (no administrator
 
    irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
 
+For a specific version, put ``$env:NERD_DICTATION_VERSION = "1.1";`` in front.
 Then open **Nerd Dictation** from the Start menu and press **Ctrl+Alt+D** to dictate.
 The first time, it asks to download the speech model.
 

@@ -1,16 +1,35 @@
-# Downloads the latest Nerd Dictation installer from GitHub and runs it.
-# In PowerShell:
+# Downloads a Nerd Dictation installer from GitHub and runs it.
+# In PowerShell, the latest version:
 #   irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
+# A specific version:
+#   $env:NERD_DICTATION_VERSION = "1.1"; irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
+# Or, saved as a file:  .\install.ps1 -Version 1.1
 # Installs for the current user only, no administrator rights needed.
+
+param([string]$Version = $env:NERD_DICTATION_VERSION)
 
 $ErrorActionPreference = "Stop"
 $repo = "YCLAAcademy/nerd-dictation-tray"
+$headers = @{ "User-Agent" = "nerd-dictation-install" }
 
-Write-Host "Looking up the latest Nerd Dictation release..."
-$release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "nerd-dictation-install" }
+if ($Version -and $Version -ne "latest") {
+    $tag = "v" + $Version.TrimStart("v")
+    Write-Host "Looking up Nerd Dictation $tag..."
+    try {
+        $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/tags/$tag" -Headers $headers
+    } catch {
+        Write-Host "There's no release $tag, see https://github.com/$repo/releases" -ForegroundColor Red
+        return
+    }
+} else {
+    Write-Host "Looking up the latest Nerd Dictation release..."
+    $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers $headers
+}
+
 $asset = $release.assets | Where-Object { $_.name -like "NerdDictation-Setup-*.exe" } | Select-Object -First 1
 if (-not $asset) {
-    Write-Host "Release $($release.tag_name) has no Windows installer, see https://github.com/$repo/releases" -ForegroundColor Red
+    Write-Host "Release $($release.tag_name) has no Windows installer (1.1 is the first with one)," `
+        "see https://github.com/$repo/releases" -ForegroundColor Red
     return
 }
 
