@@ -113,16 +113,47 @@ def config_mtime():
         return None
 
 
-def resolve_model(config):
-    if config["model"] != "auto":
-        return config["model"]
+CPU_MODEL = "small"
+GPU_MODEL = "large-v3-turbo"
+# NVIDIA's libraries that CTranslate2 needs to use the GPU on Windows, they aren't part of the app (over 1 GB).
+CUDA_LIBRARIES = ("cublas64_12", "cudnn64_9")
+
+
+def cuda_libraries_found():
+    if sys.platform != "win32":
+        return True  # On Linux, CTranslate2's wheels find them through pip's nvidia-* packages or the system.
+    import ctypes.util
+
+    folders = [os.path.join(os.environ[v], "bin") for v in ("CUDA_PATH",) if os.environ.get(v)]
+    for name in CUDA_LIBRARIES:
+        if not ctypes.util.find_library(name) and \
+                not any(os.path.exists(os.path.join(f, name + ".dll")) for f in folders):
+            return False
+    return True
+
+
+def gpu_usable(config):
+    """An NVIDIA GPU that Whisper can actually use (with NVIDIA's CUDA libraries installed)."""
+    if config["device"] == "cpu":
+        return False
     try:
         import ctranslate2
 
-        has_gpu = config["device"] != "cpu" and ctranslate2.get_cuda_device_count() > 0
+        if ctranslate2.get_cuda_device_count() == 0:
+            return False
     except Exception:
-        has_gpu = False
-    return "large-v3-turbo" if has_gpu else "small"
+        return False
+    if not cuda_libraries_found():
+        sys.stderr.write("NVIDIA GPU found, but not NVIDIA's CUDA 12 and cuDNN 9 libraries: using the CPU.\n")
+        return False
+    return True
+
+
+def resolve_model(config):
+    if config["model"] != "auto":
+        return config["model"]
+    # The big model is only fast on a GPU, on a CPU it takes ~9 s per sentence.
+    return GPU_MODEL if gpu_usable(config) else CPU_MODEL
 
 
 def open_in_editor(path):
@@ -332,13 +363,22 @@ class Dictation:
                         "Start dictation again to download it, or pick a smaller model in Settings.")
             options = dict(model=model, language=config["language"], pause=float(config["pause"]), verbose=1,
                            download_root=MODELS_DIR)
+            # With "auto", ask for the GPU explicitly so a failure comes back here (the engine's own
+            # fallback would keep the big model on the CPU).
+            device = "cuda" if config["device"] == "auto" and model == GPU_MODEL and config["model"] == "auto" \
+                else config["device"]
             try:
-                rec = engine.WhisperRecognizer(SAMPLE_RATE, device=config["device"], **options)
+                rec = engine.WhisperRecognizer(SAMPLE_RATE, device=device, **options)
             except Exception as ex:
                 if config["device"] != "auto" or missing_vc_runtime(ex):
                     raise
-                # e.g. NVIDIA libraries missing: the CPU always works.
+                # e.g. NVIDIA libraries missing: the CPU always works, with the model that suits it.
                 sys.stderr.write("Whisper failed on the GPU ({:s}), using the CPU.\n".format(str(ex)))
+                if config["model"] == "auto" and options["model"] != CPU_MODEL:
+                    options["model"] = CPU_MODEL
+                    if self.confirm_download is not None and not model_downloaded(CPU_MODEL) and \
+                            not self.confirm_download(CPU_MODEL):
+                        raise DownloadDeclined("The speech model wasn't downloaded, dictation needs it.")
                 rec = engine.WhisperRecognizer(SAMPLE_RATE, device="cpu", **options)
             self._rec, self._rec_key = rec, key
             return rec

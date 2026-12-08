@@ -85,15 +85,15 @@ when you log in, and `--uninstall` removes both shortcuts. Run it again with the
 
 ## GPU or CPU
 
-| Laptop | Model (`auto`) | Speed |
+| PC | Runs on, model (`auto`) | Speed |
 |---|---|---|
-| NVIDIA GPU | `large-v3-turbo` | ~0.5 s per sentence |
-| AMD or Intel graphics (CPU only) | `small` | about a second per sentence, depends on the CPU |
+| NVIDIA GPU with NVIDIA's CUDA 12 and cuDNN 9 libraries installed | GPU, `large-v3-turbo` | ~0.5 s per sentence |
+| NVIDIA GPU without them, AMD or Intel graphics | CPU, `small` | about a second per sentence, depends on the CPU |
 
-faster-whisper only uses NVIDIA GPUs, AMD and Intel GPUs aren't supported so the CPU is used.
+The speech engine only supports NVIDIA GPUs (CUDA), AMD and Intel GPUs use the CPU, which works well.
+The CUDA libraries aren't part of the app (over 1 GB): install them from NVIDIA to use an NVIDIA GPU.
 Bigger models on a CPU are slow (`large-v3-turbo` took ~9 s per sentence on a laptop CPU),
-use `small`, `base` or `distil-large-v3` (English only). For NVIDIA on Windows, the CUDA 12 cuBLAS and
-cuDNN 9 libraries are also needed, without them it falls back to the CPU.
+use `small`, `base` or `distil-large-v3` (English only).
 
 ## Settings
 

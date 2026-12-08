@@ -6,6 +6,8 @@
   (FFmpeg and an optional download accelerator are left out, dictation doesn't need them).
 - Speech models are kept in Nerd Dictation's own folder (`%LOCALAPPDATA%\nerd-dictation\models`),
   models downloaded by earlier versions are moved there. Uninstalling asks whether to delete them.
+- NVIDIA PCs without NVIDIA's CUDA libraries get the small model on the CPU (~1 s per sentence)
+  instead of the big one (~9 s), the same as AMD and Intel PCs.
 - Opening Nerd Dictation while it's already running now says so and where to find it, instead of nothing.
 - Install a specific version with that release's `install.ps1`:
   `irm https://github.com/YCLAAcademy/nerd-dictation-tray/releases/download/v1.2/install.ps1 | iex`
