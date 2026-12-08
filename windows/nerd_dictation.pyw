@@ -21,6 +21,7 @@ import threading
 import time
 
 APP_NAME = "Nerd Dictation"
+VERSION = "1.0"
 HERE = os.path.dirname(os.path.realpath(__file__))
 _CONFIG_BASE = os.environ.get("APPDATA") or os.path.expanduser("~/.config")
 # On Linux ~/.config/nerd-dictation belongs to nerd-dictation itself, keep this app's files apart.
@@ -707,7 +708,7 @@ class SettingsWindow:
     def _page_about(self, page):
         ttk = self.ttk
         page.columnconfigure(0, weight=1)
-        ttk.Label(page, text="Nerd Dictation", font=("Segoe UI", 14, "bold")).grid(row=0, column=0, pady=(8, 2))
+        ttk.Label(page, text="Nerd Dictation " + VERSION, font=("Segoe UI", 14, "bold")).grid(row=0, column=0, pady=(8, 2))
         ttk.Label(page, text="Offline voice typing from your system tray.").grid(row=1, column=0)
         ttk.Label(page, text="Created by YCLA Academy").grid(row=2, column=0, pady=(10, 0))
         self._link(page, 3, REPO_URL)
@@ -870,6 +871,7 @@ def run_console(print_only):
 
 def main():
     parser = argparse.ArgumentParser(description=APP_NAME)
+    parser.add_argument("--version", action="version", version="{:s} {:s}".format(APP_NAME, VERSION))
     parser.add_argument("--console", action="store_true", help="No tray icon: dictate until Enter is pressed.")
     parser.add_argument("--print", dest="print_only", action="store_true",
                         help="With --console, print the text instead of typing it.")

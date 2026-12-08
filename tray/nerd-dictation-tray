@@ -32,6 +32,7 @@ except (ValueError, ImportError):
     XApp = None
 
 APP_NAME = "nerd-dictation-tray"
+VERSION = "1.0"
 ABOUT_AUTHOR = "YCLA Academy"
 ABOUT_URL = "https://github.com/YCLAAcademy/nerd-dictation-tray"
 UPSTREAM_URL = "https://github.com/ideasman42/nerd-dictation"
@@ -545,7 +546,8 @@ class SettingsDialog(Gtk.Dialog):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=24)
         icon = Gtk.Image.new_from_icon_name("audio-input-microphone", Gtk.IconSize.DIALOG)
         box.pack_start(icon, False, False, 0)
-        box.pack_start(self._label("<big><b>Nerd Dictation Tray</b></big>", markup=True), False, False, 0)
+        box.pack_start(self._label("<big><b>Nerd Dictation Tray</b></big>  {:s}".format(VERSION), markup=True),
+                       False, False, 0)
         box.pack_start(self._label("Offline voice typing from your system tray."), False, False, 0)
         box.pack_start(self._label("Created by <b>{:s}</b>".format(ABOUT_AUTHOR), markup=True), False, False, 8)
         box.pack_start(Gtk.LinkButton.new_with_label(ABOUT_URL, ABOUT_URL), False, False, 0)
