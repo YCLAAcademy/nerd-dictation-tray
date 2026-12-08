@@ -21,6 +21,12 @@ Windows
 2. Open **Nerd Dictation** from the Start menu, a microphone appears in the tray.
 3. Press **Ctrl+Alt+D** and speak. The first time, it asks to download the speech model.
 
+Or in PowerShell, which downloads the latest installer and runs it:
+
+.. code-block:: powershell
+
+   irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
+
 More in the `Windows guide <windows/README.md>`_, including running it from source.
 
 Linux

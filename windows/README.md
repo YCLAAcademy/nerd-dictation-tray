@@ -17,6 +17,12 @@ From the [latest release](https://github.com/YCLAAcademy/nerd-dictation-tray/rel
 - **`NerdDictation-Portable-<version>.zip`**, no installation: right-click → **Extract All**,
   open the extracted folder and double-click **`Nerd Dictation.exe`**. Useful where installing isn't allowed.
 
+Or in PowerShell, this downloads the latest installer and runs it:
+
+```powershell
+irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
+```
+
 Windows may warn "Windows protected your PC" because the app isn't code-signed:
 click **More info** → **Run anyway**.
 
