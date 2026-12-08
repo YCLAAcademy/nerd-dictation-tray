@@ -39,6 +39,8 @@ Invoke-WebRequest $asset.browser_download_url -OutFile $setup
 Unblock-File $setup
 
 Write-Host "Starting the installer..."
-Start-Process $setup -Wait
+# Wait for the installer only: Start-Process -Wait would also wait for Nerd Dictation, which the
+# installer starts at the end and which keeps running in the tray.
+(Start-Process $setup -PassThru).WaitForExit()
 Remove-Item $setup -ErrorAction SilentlyContinue
 Write-Host "Done. Open Nerd Dictation from the Start menu and press Ctrl+Alt+D to dictate."
