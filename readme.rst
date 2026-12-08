@@ -160,6 +160,8 @@ Tray App
 
 This fork includes a system tray icon for starting and stopping dictation,
 with configurable global shortcuts and a settings window.
+Dictation stops by itself when no voice is heard for a while (30 seconds by default, adjustable or off in Settings),
+with a chime on start and stop.
 
 .. image:: tray/screenshot.png
    :alt: Tray icon with its right-click menu
@@ -296,6 +298,7 @@ options:
                         Only used when ``--defer-output`` is disabled.
   --timeout SECONDS     Time out recording when no speech is processed for the time in seconds.
                         This can be used to avoid having to explicitly exit (zero disables).
+                        Only recognized words count as speech, not noise or ``--ignore-words``.
   --idle-time SECONDS   Time to idle between processing audio from the recording.
                         Setting to zero is the most responsive at the cost of high CPU usage.
                         The default value is 0.1 (processing 10 times a second), which is quite responsive in practice

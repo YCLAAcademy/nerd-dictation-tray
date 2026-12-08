@@ -1816,7 +1816,8 @@ def argparse_create_begin(subparsers: "argparse._SubParsersAction[argparse.Argum
         help=(
             "Time out recording when no speech is processed for the time in seconds.\n"
             "This can be used to avoid having to explicitly exit "
-            "(zero disables)."
+            "(zero disables).\n"
+            "Only recognized words count as speech, not noise or ``--ignore-words``."
         ),
         required=False,
     )
