@@ -168,16 +168,16 @@ def find_input_device(name):
 
 
 
-VC_RUNTIME_URL = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+VC_RUNTIME_URL = "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist"
 VC_RUNTIME_HINT = (
     "Whisper's engine (ctranslate2.dll) can't load: the Microsoft Visual C++ Redistributable is missing. "
-    "Its installer is downloading in your browser ({:s}), run it and try again."
+    "Microsoft's download page is open in your browser ({:s}): install the X64 version and try again."
 ).format(VC_RUNTIME_URL)
 _vc_runtime_opened = False
 
 
 def open_vc_runtime_download():
-    # Once per run, so retrying doesn't download it again and again.
+    # Once per run, so retrying doesn't open it again and again.
     global _vc_runtime_opened
     if _vc_runtime_opened:
         return
