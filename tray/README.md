@@ -3,7 +3,7 @@
 A system tray icon for [nerd-dictation](https://github.com/ideasman42/nerd-dictation),
 the offline VOSK-based voice typing tool for Linux.
 
-![Tray icon with its right-click menu](screenshot.png)
+![The tray icon off and listening, its right-click menu, and a sentence being typed into an editor](screenshots/cover.png)
 
 - **Right-click** the icon: Start dictation, Stop dictation, Settings…, Exit
 - **Left-click** the icon: toggle dictation on/off
@@ -50,3 +50,13 @@ Stored in `~/.config/nerd-dictation/tray.json`:
 | Stray words | Drop utterances made up only of these words (default `the, a, uh, um, huh, hmm`), which VOSK often hears in noise. Uses nerd-dictation's `--ignore-words`. |
 | Sounds | Play a sound when dictation is ready and when it has fully stopped; pick and preview the files (default: the rising/falling chimes in `tray/sounds/`) |
 | Start on login | Adds/removes `~/.config/autostart/nerd-dictation-tray.desktop` |
+
+### Settings window
+
+| General | Speech engine |
+|---|---|
+| ![General tab: shortcuts, nerd-dictation path, model folder, audio input, auto-stop, start on login](screenshots/settings-general.png) | ![Speech engine tab: Whisper on/off, model, run on, language, pause](screenshots/settings-engine.png) |
+| **Noise** | **Sounds** |
+| ![Noise tab: noise suppression, dictation mic level, stray words](screenshots/settings-noise.png) | ![Sounds tab: start and stop chimes with preview](screenshots/settings-sounds.png) |
+| **About** | |
+| ![About tab](screenshots/settings-about.png) | |

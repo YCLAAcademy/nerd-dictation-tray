@@ -7,8 +7,8 @@ Nerd Dictation Tray
 Press a shortcut, speak, and your words are typed into whatever window you're working in.
 Everything runs on your own computer: no account, no cloud, no audio leaves the machine.
 
-.. image:: tray/screenshot.png
-   :alt: Tray icon with its right-click menu
+.. image:: tray/screenshots/cover.png
+   :alt: The tray icon off and listening, its right-click menu, and a sentence being typed into an editor
 
 This is a fork of `nerd-dictation <https://github.com/ideasman42/nerd-dictation>`__ by Campbell Barton,
 the command-line dictation tool for Linux. It keeps that tool and adds:
@@ -48,7 +48,7 @@ Linux
 
 The tray needs X11 (global shortcuts don't work on Wayland). ``tray/install.sh`` adds it to the applications menu.
 VOSK needs a model, see `Install`_ below; or tick **Use Whisper** in Settings, which downloads its model on first use.
-All settings are described in the `Tray app guide <tray/README.md>`_.
+All settings, with screenshots, are described in the `Tray app guide <tray/README.md>`_.
 
 Windows
 -------
