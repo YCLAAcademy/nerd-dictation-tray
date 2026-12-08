@@ -309,7 +309,7 @@ options:
   --whisper-device DEVICE
                         Run Whisper on: auto (GPU when available, default), cuda or cpu.
   --whisper-compute-type TYPE
-                        Whisper precision, e.g. float16, int8_float16, int8 (smaller and faster), default.
+                        Whisper precision: default (float16 on a GPU, int8 on the CPU), or e.g. float16, int8_float16, int8.
   --whisper-language CODE
                         Language code for Whisper (e.g. en, de), detected automatically when empty.
   --whisper-pause SECONDS

@@ -42,8 +42,21 @@ def _load_model(model: str, device: str, compute_type: str, verbose: int) -> "Wh
         )
         sys.exit(1)
 
+    requested_device = device
+    if device == "auto":
+        # Decide here rather than in CTranslate2, so a CPU also gets int8 below.
+        # ROCm (AMD) builds of CTranslate2 report their GPUs as CUDA devices too.
+        try:
+            import ctranslate2
+
+            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+        except Exception:
+            device = "cpu"
+        if verbose >= 1:
+            sys.stderr.write("Whisper runs on the {:s}.\n".format("GPU" if device == "cuda" else "CPU"))
     if compute_type == "default" and device == "cpu":
-        # The models are stored as float16, which is slow on a CPU.
+        # The models are stored as float16, which a CPU can't run: it would be converted to float32
+        # (slow, 4x the memory of int8). GPUs keep float16.
         compute_type = "int8"
 
     def create(local_files_only: bool) -> "WhisperModel":
@@ -60,7 +73,7 @@ def _load_model(model: str, device: str, compute_type: str, verbose: int) -> "Wh
     try:
         return create(False)
     except Exception as ex:
-        if device == "auto":
+        if device == "cuda" and requested_device == "auto":
             # e.g. CUDA libraries missing: fall back to the CPU rather than failing.
             sys.stderr.write("Whisper failed to load on the GPU ({:s}), using the CPU.\n".format(str(ex)))
             return WhisperModel(model, device="cpu", compute_type="int8")

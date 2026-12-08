@@ -1706,7 +1706,7 @@ def argparse_create_begin(subparsers: "argparse._SubParsersAction[argparse.Argum
         default="default",
         type=str,
         metavar="TYPE",
-        help="Whisper precision, e.g. float16, int8_float16, int8 (smaller and faster), default.",
+        help="Whisper precision: default (float16 on a GPU, int8 on the CPU), or e.g. float16, int8_float16, int8.",
         required=False,
     )
 
