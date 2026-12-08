@@ -64,6 +64,16 @@ jobs:
             dist/NerdDictation-Setup-*.exe
             dist/NerdDictation-Portable-*.zip
 
+      - name: install.ps1 for this version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        # Attached to the release with the version written in, so
+        # irm .../releases/download/v<version>/install.ps1 | iex installs exactly that version.
+        run: |
+          sed 's/^param(\[Parameter(Position = 0)\]\[string\]\$Version = \$env:NERD_DICTATION_VERSION)$/param([Parameter(Position = 0)][string]$Version = "${{ steps.version.outputs.version }}")/' \
+            windows/install.ps1 > dist/install.ps1
+          grep -q '\$Version = "${{ steps.version.outputs.version }}"' dist/install.ps1
+
       - name: Release notes for this version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -77,6 +87,7 @@ jobs:
           files: |
             dist/NerdDictation-Setup-*.exe
             dist/NerdDictation-Portable-*.zip
+            dist/install.ps1
           body_path: dist/notes.md
           name: Nerd Dictation Tray ${{ steps.version.outputs.version }}
           draft: true
