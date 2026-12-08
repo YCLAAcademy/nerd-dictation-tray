@@ -167,6 +167,17 @@ def find_input_device(name):
     return None
 
 
+
+VC_RUNTIME_HINT = (
+    "Whisper's engine (ctranslate2.dll) can't load. Install the Microsoft Visual C++ Redistributable "
+    "(https://aka.ms/vs/17/release/vc_redist.x64.exe) and try again."
+)
+
+
+def missing_vc_runtime(ex):
+    # On a fresh Windows, ctranslate2.dll fails to load without the Visual C++ runtime.
+    return sys.platform == "win32" and isinstance(ex, OSError) and "ctranslate2" in str(ex).lower()
+
 class Dictation:
     """Records the microphone and types what's said, on a background thread."""
 
@@ -224,7 +235,7 @@ class Dictation:
             try:
                 rec = engine.WhisperRecognizer(SAMPLE_RATE, device=config["device"], **options)
             except Exception as ex:
-                if config["device"] != "auto":
+                if config["device"] != "auto" or missing_vc_runtime(ex):
                     raise
                 # e.g. NVIDIA libraries missing: the CPU always works.
                 sys.stderr.write("Whisper failed on the GPU ({:s}), using the CPU.\n".format(str(ex)))
@@ -292,8 +303,11 @@ class Dictation:
                     emit(rec.FinalResult())
             emit(rec.FinalResult())
         except Exception as ex:
-            sys.stderr.write("Dictation failed: {:s}\n".format(str(ex)))
-            self.on_error(str(ex))
+            message = str(ex)
+            if missing_vc_runtime(ex):
+                message = VC_RUNTIME_HINT + "\n\n" + message
+            sys.stderr.write("Dictation failed: {:s}\n".format(message))
+            self.on_error(message)
         finally:
             if not config["keep_model_loaded"]:
                 # Free the (GPU) memory until the next dictation.

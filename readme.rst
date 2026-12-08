@@ -57,7 +57,7 @@ In PowerShell:
 
 .. code-block:: bat
 
-   winget install Git.Git Python.Python.3.12
+   winget install Git.Git Python.Python.3.12 Microsoft.VCRedist.2015+.x64
    git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
    cd nerd-dictation-tray
    py -m pip install -r windows\requirements.txt

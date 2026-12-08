@@ -12,13 +12,18 @@ It's written for Windows and also runs on Linux (X11). nerd-dictation and its tr
 In PowerShell or Command Prompt:
 
 ```bat
-winget install Git.Git Python.Python.3.12
+winget install Git.Git Python.Python.3.12 Microsoft.VCRedist.2015+.x64
 git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
 cd nerd-dictation-tray
 py -m pip install -r windows\requirements.txt
 ```
 
-(Open a new terminal after `winget install` so `git` and `py` are found.)
+(Open a new terminal after `winget install` so `git` and `py` are found. If `py` still isn't found, install the
+**Python Install Manager** from the Microsoft Store and run `py install 3.12`.)
+
+The Microsoft Visual C++ Redistributable is needed by Whisper's engine; without it you get
+"Could not find module ...ctranslate2.dll". If winget is slow, download it from
+<https://aka.ms/vs/17/release/vc_redist.x64.exe>.
 
 ## Test
 
