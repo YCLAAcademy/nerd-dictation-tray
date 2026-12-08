@@ -48,3 +48,25 @@ Filename: "{app}\Nerd Dictation.exe"; Description: "Start Nerd Dictation now"; F
 [UninstallDelete]
 ; Turned on later from Settings, so it isn't in [Icons].
 Type: files; Name: "{userstartup}\Nerd Dictation.lnk"
+
+[Code]
+// Speech models are downloaded on first use to %LOCALAPPDATA%\nerd-dictation\models, often 0.5 to 1.6 GB:
+// offer to delete them (keeping them makes a reinstall start without downloading).
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Models: String;
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    Models := ExpandConstant('{localappdata}\nerd-dictation\models');
+    if DirExists(Models) then
+      // Suppressible: a silent uninstall keeps them (IDNO).
+      if SuppressibleMsgBox('Also delete the downloaded speech models?' + #13#10 + Models + #13#10#13#10 +
+                'Keep them if you will install Nerd Dictation again, so they aren''t downloaded again.',
+                mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+      begin
+        DelTree(Models, True, True, True);
+        RemoveDir(ExpandConstant('{localappdata}\nerd-dictation'));
+      end;
+  end;
+end;

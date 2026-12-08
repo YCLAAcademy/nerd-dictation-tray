@@ -37,6 +37,10 @@ if os.path.isdir(_OLD_CONFIG_DIR) and not os.path.exists(CONFIG_DIR):
         pass
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 LOG_FILE = os.path.join(CONFIG_DIR, "log.txt")
+# Speech models: in Nerd Dictation's own app data on Windows (Local, not Roaming, they're big),
+# so the uninstaller can remove them. Elsewhere the shared Hugging Face cache, like nerd-dictation.
+MODELS_DIR = os.path.join(os.environ["LOCALAPPDATA"], "nerd-dictation", "models") if os.environ.get("LOCALAPPDATA") \
+    else None
 
 # `pythonw` has no console: keep messages (including the engine's) in a log file instead.
 if sys.stderr is None or sys.stdout is None:
@@ -217,13 +221,35 @@ class DownloadDeclined(Exception):
     pass
 
 
+def move_models_from_shared_cache():
+    """Models downloaded by earlier versions are in the Hugging Face cache, move them to MODELS_DIR (once)."""
+    if not MODELS_DIR:
+        return
+    shared = os.path.join(os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface"),
+                          "hub")
+    try:
+        names = [n for n in os.listdir(shared) if n.startswith("models--") and "faster-whisper" in n]
+    except OSError:
+        return
+    for name in names:
+        target = os.path.join(MODELS_DIR, name)
+        if os.path.exists(target):
+            continue
+        try:
+            os.makedirs(MODELS_DIR, exist_ok=True)
+            os.rename(os.path.join(shared, name), target)
+            sys.stderr.write("Moved the speech model {:s} to {:s}\n".format(name, MODELS_DIR))
+        except OSError as ex:
+            sys.stderr.write("Can't move {:s} ({:s}), it will be downloaded again.\n".format(name, str(ex)))
+
+
 def model_downloaded(model):
     if os.path.isdir(model):
         return True
     try:
         from faster_whisper.utils import download_model
 
-        download_model(model, local_files_only=True)
+        download_model(model, local_files_only=True, cache_dir=MODELS_DIR)
         return True
     except Exception:
         return False
@@ -304,7 +330,8 @@ class Dictation:
                     raise DownloadDeclined(
                         "The speech model wasn't downloaded, dictation needs it. "
                         "Start dictation again to download it, or pick a smaller model in Settings.")
-            options = dict(model=model, language=config["language"], pause=float(config["pause"]), verbose=1)
+            options = dict(model=model, language=config["language"], pause=float(config["pause"]), verbose=1,
+                           download_root=MODELS_DIR)
             try:
                 rec = engine.WhisperRecognizer(SAMPLE_RATE, device=config["device"], **options)
             except Exception as ex:
@@ -1016,6 +1043,7 @@ def main():
             notify_running_instance()
             return
         lock.listen(4)
+        move_models_from_shared_cache()
         app = TrayApp()
         # Opening the app again (Start menu) tells this copy to show where it is.
         threading.Thread(target=app.answer_second_copies, args=(lock,), daemon=True).start()

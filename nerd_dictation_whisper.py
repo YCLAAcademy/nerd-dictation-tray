@@ -32,7 +32,9 @@ PRE_ROLL_SECONDS = 0.3
 UTTERANCE_SECONDS_MAX = 25.0
 
 
-def _load_model(model: str, device: str, compute_type: str, verbose: int) -> "WhisperModel":
+def _load_model(
+    model: str, device: str, compute_type: str, verbose: int, download_root: Optional[str] = None
+) -> "WhisperModel":
     try:
         from faster_whisper import WhisperModel
     except ImportError:
@@ -60,7 +62,10 @@ def _load_model(model: str, device: str, compute_type: str, verbose: int) -> "Wh
         compute_type = "int8"
 
     def create(local_files_only: bool) -> "WhisperModel":
-        return WhisperModel(model, device=device, compute_type=compute_type, local_files_only=local_files_only)
+        return WhisperModel(
+            model, device=device, compute_type=compute_type, local_files_only=local_files_only,
+            download_root=download_root,
+        )
 
     try:
         # Use the downloaded model without contacting the network (works offline).
@@ -76,7 +81,7 @@ def _load_model(model: str, device: str, compute_type: str, verbose: int) -> "Wh
         if device == "cuda" and requested_device == "auto":
             # e.g. CUDA libraries missing: fall back to the CPU rather than failing.
             sys.stderr.write("Whisper failed to load on the GPU ({:s}), using the CPU.\n".format(str(ex)))
-            return WhisperModel(model, device="cpu", compute_type="int8")
+            return WhisperModel(model, device="cpu", compute_type="int8", download_root=download_root)
         raise
 
 
@@ -91,8 +96,10 @@ class WhisperRecognizer:
         language: str = "",
         pause: float = 0.6,
         verbose: int = 0,
+        download_root: Optional[str] = None,
     ) -> None:
-        self._model = _load_model(model, device, compute_type, verbose)
+        # download_root: where models are downloaded, the Hugging Face cache when None.
+        self._model = _load_model(model, device, compute_type, verbose, download_root)
         self._sample_rate = sample_rate
         self._language = language or None
         self._verbose = verbose

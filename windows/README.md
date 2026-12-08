@@ -118,6 +118,8 @@ each one is explained in its `_help` section:
 | `auto_stop_seconds` | `30` | Stop when no words are heard for this long (noise doesn't count), `0` to keep listening |
 | `sounds` | `true` | Chime when ready and when stopped (`tray\sounds\`) |
 
+Speech models are downloaded to `%LOCALAPPDATA%\nerd-dictation\models` (the installed app asks first,
+uninstalling asks whether to delete them).
 Problems are written to `%APPDATA%\nerd-dictation\log.txt` (right-click → **Open log**).
 Windows' own noise suppression (Settings → System → Sound → your microphone → Audio enhancements)
 helps in noisy rooms.
