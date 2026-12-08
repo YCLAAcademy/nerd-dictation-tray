@@ -1,5 +1,17 @@
 # Release Notes
 
+## 1.1
+
+Windows without Python: an installer and a portable version.
+
+- **NerdDictation-Setup-1.1.exe**: installs for your user only (no administrator rights), adds Nerd Dictation
+  to the Start menu, can start it when you log in, uninstall from Settings > Apps.
+- **NerdDictation-Portable-1.1.zip**: no installation, extract it and double-click `Nerd Dictation.exe`.
+- Both include the Microsoft Visual C++ runtime, nothing else to install.
+- Asks before downloading the speech model (once, then it works offline).
+- The app isn't code-signed, so Windows may say "Windows protected your PC": click More info > Run anyway.
+- README: short Windows and Linux sections, the command-line reference moved to `readme-command-line.rst`.
+
 ## 1.0
 
 The first release of Nerd Dictation Tray: offline voice typing for Linux and Windows, from the system tray.
@@ -30,13 +42,10 @@ Built on [nerd-dictation](https://github.com/ideasman42/nerd-dictation) by Campb
 
 ### Windows app
 
-- Download the installer (`NerdDictation-Setup-1.0.exe`) or the portable zip (`NerdDictation-Portable-1.0.zip`)
-  below, no Python needed. No administrator rights needed either.
-- Asks before downloading the speech model (once, then it works offline).
 - The same tray experience on Windows, using the Whisper engine: shortcut, chimes, auto-stop,
   noise word filter.
 - Settings window with the same tabs as on Linux.
-- From source: `--install` adds Nerd Dictation to the Start menu, `--startup` starts it when you log in.
+- `--install` adds Nerd Dictation to the Start menu, `--startup` starts it when you log in.
 - If the Microsoft Visual C++ runtime is missing, it says so and opens Microsoft's download page.
 
 ### nerd-dictation

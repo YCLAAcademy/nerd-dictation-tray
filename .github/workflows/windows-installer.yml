@@ -64,6 +64,12 @@ jobs:
             dist/NerdDictation-Setup-*.exe
             dist/NerdDictation-Portable-*.zip
 
+      - name: Release notes for this version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        # The first "## <version>" section of RELEASE_NOTES.md.
+        run: awk '/^## /{n++} n==1 && !/^## /' RELEASE_NOTES.md > dist/notes.md
+
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -71,5 +77,6 @@ jobs:
           files: |
             dist/NerdDictation-Setup-*.exe
             dist/NerdDictation-Portable-*.zip
-          body_path: RELEASE_NOTES.md
+          body_path: dist/notes.md
+          name: Nerd Dictation Tray ${{ steps.version.outputs.version }}
           draft: true
