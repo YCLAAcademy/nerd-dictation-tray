@@ -23,7 +23,9 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=["pystray._win32", "pynput.keyboard._win32", "pynput.mouse._win32", "nerd_dictation_whisper"],
-    excludes=["matplotlib", "pandas", "scipy", "IPython", "pytest"],
+    # av: FFmpeg, only for decoding audio files (see hook_no_ffmpeg.py). hf_xet: optional faster downloads.
+    excludes=["av", "hf_xet", "matplotlib", "pandas", "scipy", "IPython", "pytest"],
+    runtime_hooks=[os.path.join(SPECPATH, "hook_no_ffmpeg.py")],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

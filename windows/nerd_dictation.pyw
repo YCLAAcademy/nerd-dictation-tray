@@ -921,7 +921,7 @@ def run_console(print_only):
 def self_check():
     """Load everything the app needs (used by the installer build), return the exit code."""
     failed = 0
-    for name in ("faster_whisper", "ctranslate2", "onnxruntime", "av", "sounddevice", "pystray", "pynput.keyboard",
+    for name in ("faster_whisper", "ctranslate2", "onnxruntime", "sounddevice", "pystray", "pynput.keyboard",
                  "tkinter", "PIL.ImageTk"):
         try:
             __import__(name)
