@@ -70,9 +70,13 @@ cuDNN 9 libraries are also needed, without them it falls back to the CPU.
 
 ## Settings
 
-Right-click → **Settings…** opens `%APPDATA%\nerd-dictation\config.json` in Notepad.
-Save it and the changes apply (the model changes on the next dictation). Each setting is explained in the
-file's `_help` section.
+Right-click → **Settings…** opens the Settings window, with the same tabs as the Linux tray app:
+**General** (shortcut, stop after silence, keep the model loaded, start when you log in), **Speech engine**
+(model, GPU or CPU, language, pause), **Noise** (microphone, stray words), **Sounds** (chimes, with a preview)
+and **About**. Click **Save** and the changes apply (the model changes on the next dictation).
+
+The settings are stored in `%APPDATA%\nerd-dictation\config.json` (About → **Open settings file**),
+each one is explained in its `_help` section:
 
 | Setting | Default | |
 |---|---|---|

@@ -383,10 +383,7 @@ def remove_old_shortcuts():
             print("Removed", link)
 
 
-def install_shortcuts(startup):
-    """Add the app to the Start menu (and optionally start it at login), like the Linux tray's install.sh."""
-    if sys.platform != "win32":
-        sys.exit("--install is for Windows, on Linux use tray/install.sh.")
+def create_shortcuts(links):
     # pythonw.exe runs it without a console window.
     pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
     if not os.path.exists(pythonw):
@@ -394,9 +391,6 @@ def install_shortcuts(startup):
     os.makedirs(CONFIG_DIR, exist_ok=True)
     icon = os.path.join(CONFIG_DIR, "icon.ico")
     make_icon("idle").save(icon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-    remove_old_shortcuts()
-    start_menu, startup_link = shortcut_paths()
-    links = [start_menu] + ([startup_link] if startup else [])
 
     def ps_quote(text):
         return "'" + text.replace("'", "''") + "'"
@@ -410,7 +404,27 @@ def install_shortcuts(startup):
             link=ps_quote(link), target=ps_quote(pythonw), args=ps_quote('"{:s}"'.format(os.path.realpath(__file__))),
             cwd=ps_quote(HERE), icon=ps_quote(icon), desc=ps_quote("Offline voice typing from the system tray"),
         )
-    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], check=True)
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], check=True,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def set_startup(enabled):
+    """Start the app when logging in, or not (the Startup folder shortcut)."""
+    link = shortcut_paths()[1]
+    if enabled:
+        create_shortcuts([link])
+    elif os.path.exists(link):
+        os.remove(link)
+
+
+def install_shortcuts(startup):
+    """Add the app to the Start menu (and optionally start it at login), like the Linux tray's install.sh."""
+    if sys.platform != "win32":
+        sys.exit("--install is for Windows, on Linux use tray/install.sh.")
+    remove_old_shortcuts()
+    start_menu, startup_link = shortcut_paths()
+    links = [start_menu] + ([startup_link] if startup else [])
+    create_shortcuts(links)
     for link in links:
         print("Created", link)
 
@@ -447,7 +461,7 @@ class TrayApp:
                 lambda _item: "Stop dictation" if self.dictation.state != "idle" else "Start dictation",
                 lambda: self.dictation.toggle(self.config), default=True,
             ),
-            pystray.MenuItem("Settings…", lambda: open_in_editor(CONFIG_FILE)),
+            pystray.MenuItem("Settings…", open_settings),
             pystray.MenuItem("Open log", lambda: open_in_editor(LOG_FILE)),
             pystray.MenuItem("Exit", self.quit),
         )
@@ -508,6 +522,316 @@ class TrayApp:
 
 
 # -----------------------------------------------------------------------------
+# Settings window
+
+
+SETTINGS_INSTANCE_PORT = SINGLE_INSTANCE_PORT + 1
+REPO_URL = "https://github.com/YCLAAcademy/nerd-dictation-tray"
+UPSTREAM_URL = "https://github.com/ideasman42/nerd-dictation"
+MODELS = ["auto", "large-v3-turbo", "distil-large-v3", "medium", "small", "base", "tiny"]
+DEVICES = [("auto", "Auto (NVIDIA GPU when available)"), ("cuda", "GPU (NVIDIA)"), ("cpu", "CPU")]
+LANGUAGES = [
+    ("", "Detect automatically"), ("en", "English"), ("hi", "Hindi"), ("ta", "Tamil"), ("te", "Telugu"),
+    ("kn", "Kannada"), ("ml", "Malayalam"), ("mr", "Marathi"), ("bn", "Bengali"), ("ur", "Urdu"),
+    ("es", "Spanish"), ("fr", "French"), ("de", "German"), ("it", "Italian"), ("pt", "Portuguese"),
+    ("nl", "Dutch"), ("ru", "Russian"), ("ar", "Arabic"), ("zh", "Chinese"), ("ja", "Japanese"), ("ko", "Korean"),
+]
+MODIFIER_KEYS = {
+    "Control_L": "<ctrl>", "Control_R": "<ctrl>", "Alt_L": "<alt>", "Alt_R": "<alt>",
+    "Shift_L": "<shift>", "Shift_R": "<shift>", "Win_L": "<cmd>", "Win_R": "<cmd>",
+    "Super_L": "<cmd>", "Super_R": "<cmd>", "Meta_L": "<cmd>", "Meta_R": "<cmd>",
+}
+MODIFIER_ORDER = ["<ctrl>", "<alt>", "<shift>", "<cmd>"]
+
+
+def microphone_names():
+    """Input device names, without the duplicates Windows lists once per audio API."""
+    try:
+        import sounddevice
+
+        names = []
+        for device in sounddevice.query_devices():
+            name = device["name"].strip()
+            if device["max_input_channels"] > 0 and name not in names:
+                names.append(name)
+        return names
+    except Exception as ex:
+        sys.stderr.write("Can't list the microphones: {:s}\n".format(str(ex)))
+        return []
+
+
+def hotkey_from_keys(modifiers, keysym):
+    """A pynput hotkey like ``<ctrl>+<alt>+d`` from a Tk key press, or None for keys that can't be used."""
+    if len(keysym) == 1 and keysym.isalnum():
+        key = keysym.lower()
+    elif keysym.lower() in ("space", "tab", "home", "end", "insert", "pause") or \
+            (keysym[:1] in "Ff" and keysym[1:].isdigit()):
+        key = "<{:s}>".format(keysym.lower())
+    else:
+        return None
+    # A plain letter would fire while typing, it needs a modifier (function keys don't).
+    if not modifiers and not key.startswith("<f"):
+        return None
+    return "+".join([m for m in MODIFIER_ORDER if m in modifiers] + [key])
+
+
+class SettingsWindow:
+    """The tray's Settings: edits config.json, which the running tray app applies when it's saved."""
+
+    def __init__(self):
+        import tkinter as tk
+        from tkinter import ttk
+
+        self.tk, self.ttk = tk, ttk
+        self.root = tk.Tk()
+        self.root.title("Nerd Dictation Settings")
+        self.root.resizable(False, False)
+        try:
+            from PIL import ImageTk
+
+            self._icon = ImageTk.PhotoImage(make_icon("listening"))
+            self.root.iconphoto(True, self._icon)
+        except Exception:
+            pass
+        self.vars = {}
+        self.hotkey = DEFAULT_CONFIG["hotkey"]
+        self.capturing = False
+        self.held = set()
+
+        notebook = ttk.Notebook(self.root)
+        notebook.pack(fill="both", expand=True, padx=10, pady=(10, 0))
+        for title, build in (("General", self._page_general), ("Speech engine", self._page_engine),
+                             ("Noise", self._page_noise), ("Sounds", self._page_sounds), ("About", self._page_about)):
+            page = ttk.Frame(notebook, padding=16)
+            page.columnconfigure(1, weight=1)
+            build(page)
+            notebook.add(page, text=title)
+
+        buttons = ttk.Frame(self.root, padding=10)
+        buttons.pack(fill="x")
+        ttk.Button(buttons, text="Reset to defaults", command=lambda: self.load(DEFAULT_CONFIG)).pack(side="left")
+        ttk.Button(buttons, text="Save", command=self.save, default="active").pack(side="right")
+        ttk.Button(buttons, text="Cancel", command=self.root.destroy).pack(side="right", padx=(0, 6))
+        self.root.bind("<Escape>", lambda _e: None if self.capturing else self.root.destroy())
+
+        self.load(load_config())
+        self.vars["startup"].set(os.path.exists(shortcut_paths()[1]))
+
+    # ---- Layout helpers ----
+
+    def _heading(self, page, row, text):
+        self.ttk.Label(page, text=text, font=("Segoe UI", 10, "bold")).grid(
+            row=row, column=0, columnspan=3, sticky="w", pady=(0 if row == 0 else 12, 4))
+
+    def _note(self, page, row, text):
+        self.ttk.Label(page, text=text, foreground="#666666", wraplength=440, justify="left").grid(
+            row=row, column=0, columnspan=3, sticky="w", pady=(2, 4))
+
+    def _row(self, page, row, label, widget):
+        self.ttk.Label(page, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=4)
+        widget.grid(row=row, column=1, columnspan=2, sticky="we", pady=4)
+
+    def _var(self, name, kind):
+        self.vars[name] = kind()
+        return self.vars[name]
+
+    # ---- Pages ----
+
+    def _page_general(self, page):
+        tk, ttk = self.tk, self.ttk
+        self._heading(page, 0, "Keyboard shortcut")
+        self.hotkey_button = ttk.Button(page, command=self.capture_hotkey, width=28)
+        self._row(page, 1, "Start / stop dictation:", self.hotkey_button)
+        self._note(page, 2, "Click the button, then press the keys (e.g. Ctrl+Alt+D). Esc cancels.")
+
+        self._heading(page, 3, "Dictation")
+        auto = ttk.Frame(page)
+        ttk.Checkbutton(auto, text="Stop when no voice is heard for:", variable=self._var("auto_stop", tk.BooleanVar)
+                        ).pack(side="left")
+        ttk.Spinbox(auto, from_=5, to=600, increment=5, width=6, textvariable=self._var("auto_stop_seconds", tk.IntVar)
+                    ).pack(side="left", padx=6)
+        ttk.Label(auto, text="seconds").pack(side="left")
+        auto.grid(row=4, column=0, columnspan=3, sticky="w", pady=4)
+        ttk.Checkbutton(page, text="Keep the model loaded (instant start, uses more memory)",
+                        variable=self._var("keep_model_loaded", tk.BooleanVar)).grid(
+            row=5, column=0, columnspan=3, sticky="w", pady=4)
+        ttk.Separator(page).grid(row=6, column=0, columnspan=3, sticky="we", pady=10)
+        ttk.Checkbutton(page, text="Start Nerd Dictation when I log in", variable=self._var("startup", tk.BooleanVar)
+                        ).grid(row=7, column=0, columnspan=3, sticky="w")
+
+    def _page_engine(self, page):
+        tk, ttk = self.tk, self.ttk
+        self._heading(page, 0, "Whisper")
+        self._row(page, 1, "Model:", ttk.Combobox(page, values=MODELS, textvariable=self._var("model", tk.StringVar)))
+        self._note(page, 2, "auto picks large-v3-turbo with an NVIDIA GPU, otherwise small. "
+                            "Bigger models are more accurate but slower on a CPU. Downloaded on first use.")
+        self._row(page, 3, "Run on:", ttk.Combobox(page, state="readonly", values=[d[1] for d in DEVICES],
+                                                   textvariable=self._var("device", tk.StringVar)))
+        self._row(page, 4, "Language:", ttk.Combobox(page, state="readonly", values=[n for _c, n in LANGUAGES],
+                                                     textvariable=self._var("language", tk.StringVar)))
+        pause = ttk.Frame(page)
+        value = ttk.Label(pause, width=6)
+        ttk.Scale(pause, from_=0.3, to=2.0, variable=self._var("pause", tk.DoubleVar),
+                  command=lambda v: value.config(text="{:.1f} s".format(float(v)))).pack(side="left", fill="x", expand=True)
+        value.pack(side="left", padx=(6, 0))
+        self.vars["pause"].trace_add("write", lambda *_a: value.config(text="{:.1f} s".format(self.vars["pause"].get())))
+        self._row(page, 5, "Pause before typing:", pause)
+        self._note(page, 6, "How long a silence ends a sentence, which is then typed. "
+                            "Raise it if sentences get split while you think.")
+
+    def _page_noise(self, page):
+        tk, ttk = self.tk, self.ttk
+        self._heading(page, 0, "Microphone")
+        self.mic_names = ["Default microphone"] + microphone_names()
+        self._row(page, 1, "Microphone:", ttk.Combobox(page, state="readonly", values=self.mic_names,
+                                                       textvariable=self._var("input_device", tk.StringVar)))
+        self._note(page, 2, "Windows' own noise suppression helps in noisy rooms: Settings > System > Sound > "
+                            "your microphone > Audio enhancements.")
+        self._heading(page, 3, "Stray words")
+        ttk.Checkbutton(page, text="Ignore stray words picked up from noise",
+                        variable=self._var("ignore_enabled", tk.BooleanVar)).grid(
+            row=4, column=0, columnspan=3, sticky="w", pady=4)
+        self._row(page, 5, "Words:", ttk.Entry(page, textvariable=self._var("ignore_words", tk.StringVar)))
+        self._note(page, 6, "When nothing but these words is heard (like a lone \"the\" after a breath), "
+                            "it's dropped. The same words inside normal sentences are still typed.")
+
+    def _page_sounds(self, page):
+        tk, ttk = self.tk, self.ttk
+        ttk.Checkbutton(page, text="Play a sound when dictation is ready and when it has stopped",
+                        variable=self._var("sounds", tk.BooleanVar)).grid(row=0, column=0, columnspan=3, sticky="w")
+        for row, (label, started) in enumerate((("Start sound:", True), ("Stop sound:", False)), start=1):
+            ttk.Label(page, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=(12, 0))
+            ttk.Button(page, text="▶  Play", command=lambda s=started: play_sound(s)).grid(
+                row=row, column=1, sticky="w", pady=(12, 0))
+
+    def _page_about(self, page):
+        ttk = self.ttk
+        page.columnconfigure(0, weight=1)
+        ttk.Label(page, text="Nerd Dictation", font=("Segoe UI", 14, "bold")).grid(row=0, column=0, pady=(8, 2))
+        ttk.Label(page, text="Offline voice typing from your system tray.").grid(row=1, column=0)
+        ttk.Label(page, text="Created by YCLA Academy").grid(row=2, column=0, pady=(10, 0))
+        self._link(page, 3, REPO_URL)
+        ttk.Label(page, text="Built on nerd-dictation by Campbell Barton (ideasman42), using the Whisper "
+                             "(faster-whisper) speech engine.", wraplength=420, justify="center",
+                  foreground="#666666").grid(row=4, column=0, pady=(16, 0))
+        self._link(page, 5, UPSTREAM_URL)
+        files = ttk.Frame(page)
+        ttk.Button(files, text="Open settings file", command=lambda: open_in_editor(CONFIG_FILE)).pack(side="left")
+        ttk.Button(files, text="Open log", command=lambda: open_in_editor(LOG_FILE)).pack(side="left", padx=6)
+        files.grid(row=6, column=0, pady=(18, 0))
+
+    def _link(self, page, row, url):
+        import webbrowser
+
+        link = self.ttk.Label(page, text=url, foreground="#0066cc", cursor="hand2")
+        link.bind("<Button-1>", lambda _e: webbrowser.open(url))
+        link.grid(row=row, column=0, pady=(4, 0))
+
+    # ---- Shortcut capture ----
+
+    def capture_hotkey(self):
+        self.capturing = True
+        self.held = set()
+        self.hotkey_button.config(text="Press the keys…")
+        self.root.bind("<KeyPress>", self._on_key_press)
+        self.root.bind("<KeyRelease>", self._on_key_release)
+        self.hotkey_button.focus_set()
+
+    def _end_capture(self):
+        self.capturing = False
+        self.root.unbind("<KeyPress>")
+        self.root.unbind("<KeyRelease>")
+        self.hotkey_button.config(text=hotkey_label(self.hotkey))
+
+    def _on_key_press(self, event):
+        if event.keysym == "Escape":
+            self._end_capture()
+            return "break"
+        if event.keysym in MODIFIER_KEYS:
+            self.held.add(MODIFIER_KEYS[event.keysym])
+            return "break"
+        hotkey = hotkey_from_keys(self.held, event.keysym)
+        if hotkey:
+            self.hotkey = hotkey
+            self._end_capture()
+        return "break"
+
+    def _on_key_release(self, event):
+        self.held.discard(MODIFIER_KEYS.get(event.keysym))
+        return "break"
+
+    # ---- Load / save ----
+
+    def load(self, config):
+        v = self.vars
+        self.hotkey = config["hotkey"]
+        self.hotkey_button.config(text=hotkey_label(self.hotkey))
+        seconds = int(config["auto_stop_seconds"] or 0)
+        v["auto_stop"].set(seconds > 0)
+        v["auto_stop_seconds"].set(seconds if seconds > 0 else DEFAULT_CONFIG["auto_stop_seconds"])
+        v["keep_model_loaded"].set(bool(config["keep_model_loaded"]))
+        v["model"].set(config["model"])
+        v["device"].set(dict(DEVICES).get(config["device"], DEVICES[0][1]))
+        v["language"].set(dict(LANGUAGES).get(config["language"], config["language"]))
+        v["pause"].set(float(config["pause"]))
+        mic = config["input_device"]
+        matches = [n for n in self.mic_names[1:] if mic and mic.lower() in n.lower()]
+        v["input_device"].set(matches[0] if matches else self.mic_names[0])
+        v["ignore_enabled"].set(bool(config["ignore_words"].strip()))
+        v["ignore_words"].set(config["ignore_words"] or DEFAULT_CONFIG["ignore_words"])
+        v["sounds"].set(bool(config["sounds"]))
+
+    def save(self):
+        v = self.vars
+        config = load_config()
+        try:
+            seconds = int(v["auto_stop_seconds"].get())
+        except Exception:
+            seconds = DEFAULT_CONFIG["auto_stop_seconds"]
+        language = {n: c for c, n in LANGUAGES}.get(v["language"].get(), v["language"].get())
+        mic = v["input_device"].get()
+        config.update(
+            hotkey=self.hotkey,
+            auto_stop_seconds=max(5, seconds) if v["auto_stop"].get() else 0,
+            keep_model_loaded=v["keep_model_loaded"].get(),
+            model=v["model"].get().strip() or "auto",
+            device={n: c for c, n in DEVICES}.get(v["device"].get(), "auto"),
+            language=language,
+            pause=round(float(v["pause"].get()), 1),
+            input_device="" if mic == self.mic_names[0] else mic,
+            ignore_words=v["ignore_words"].get().strip() if v["ignore_enabled"].get() else "",
+            sounds=v["sounds"].get(),
+        )
+        save_config(config)
+        if sys.platform == "win32" and v["startup"].get() != os.path.exists(shortcut_paths()[1]):
+            try:
+                set_startup(v["startup"].get())
+            except Exception as ex:
+                sys.stderr.write("Can't change start on login: {:s}\n".format(str(ex)))
+        self.root.destroy()
+
+    def run(self):
+        self.root.mainloop()
+
+
+def open_settings():
+    """Open the Settings window in its own process (Tk and the tray icon each need their own main loop)."""
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if not os.path.exists(pythonw):
+        pythonw = sys.executable
+    subprocess.Popen([pythonw, os.path.realpath(__file__), "--settings"])
+
+
+def run_settings():
+    lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        lock.bind(("127.0.0.1", SETTINGS_INSTANCE_PORT))
+    except OSError:
+        return  # Already open.
+    SettingsWindow().run()
+
+
+# -----------------------------------------------------------------------------
 # Console mode (no tray)
 
 
@@ -553,7 +877,12 @@ def main():
     parser.add_argument("--install", action="store_true", help="Add Nerd Dictation to the Start menu.")
     parser.add_argument("--startup", action="store_true", help="With --install, also start it when you log in.")
     parser.add_argument("--uninstall", action="store_true", help="Remove the Start menu and login shortcuts.")
+    parser.add_argument("--settings", action="store_true", help="Open the Settings window.")
     args = parser.parse_args()
+
+    if args.settings:
+        run_settings()
+        return
 
     if args.install:
         install_shortcuts(args.startup)
