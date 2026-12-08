@@ -1,11 +1,91 @@
-##############
-Nerd Dictation
-##############
+###################
+Nerd Dictation Tray
+###################
 
-*Offline Speech to Text for Desktop Linux.* - See `demo video <https://www.youtube.com/watch?v=T7sR-4DFhpQ>`__.
+*Offline voice typing for Linux and Windows, from the system tray.*
 
-This is a utility that provides simple access speech to text for using in Linux
-without being tied to a desktop environment, using the excellent `VOSK-API <https://github.com/alphacep/vosk-api>`__.
+Press a shortcut, speak, and your words are typed into whatever window you're working in.
+Everything runs on your own computer: no account, no cloud, no audio leaves the machine.
+
+.. image:: tray/screenshot.png
+   :alt: Tray icon with its right-click menu
+
+This is a fork of `nerd-dictation <https://github.com/ideasman42/nerd-dictation>`__ by Campbell Barton,
+the command-line dictation tool for Linux. It keeps that tool and adds:
+
+Tray App (Linux)
+   A microphone icon in the system tray. Start and stop with a global shortcut (``Ctrl+Alt+D`` by default)
+   or a click, and change everything in a settings window instead of on the command line.
+Whisper Engine
+   Optional `faster-whisper <https://github.com/SYSTRAN/faster-whisper>`__ recognition, much more accurate than VOSK,
+   with punctuation and capitals. Each sentence is typed when you pause.
+   Runs on an NVIDIA GPU when there is one, otherwise on the CPU.
+Auto-Stop
+   Dictation stops by itself when no words are heard for a while (30 seconds by default, adjustable or off).
+   Background noise and stray "um"s don't keep it running.
+Chimes
+   A rising chime when it's ready to listen and a falling one when it has stopped.
+Noise Suppression
+   Dictate through a filtered copy of your microphone that removes background noise and breathing,
+   while other apps keep the normal mic.
+Windows App
+   The same tray experience on Windows, using the Whisper engine.
+
+
+Quick Start
+===========
+
+Linux
+-----
+
+.. code-block:: sh
+
+   sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 gir1.2-keybinder-3.0 xdotool
+   pip3 install vosk faster-whisper
+   git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
+   cd nerd-dictation-tray
+   tray/nerd-dictation-tray
+
+The tray needs X11 (global shortcuts don't work on Wayland). ``tray/install.sh`` adds it to the applications menu.
+VOSK needs a model, see `Install`_ below; or tick **Use Whisper** in Settings, which downloads its model on first use.
+All settings are described in the `Tray app guide <tray/README.md>`_.
+
+Windows
+-------
+
+In PowerShell:
+
+.. code-block:: bat
+
+   winget install Git.Git Python.Python.3.12
+   git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
+   cd nerd-dictation-tray
+   py -m pip install -r windows\requirements.txt
+   pyw windows\whisper_dictation.pyw
+
+See the `Windows guide <windows/README.md>`_ for testing, start-on-login and settings.
+
+
+Which Engine?
+=============
+
+=================  ==============================  ==========================================
+\                  VOSK (default on Linux)         Whisper
+=================  ==============================  ==========================================
+Accuracy           Good                            Very good
+Punctuation        No, all lower-case              Yes, with capitals
+Typing             Word by word as you speak       Each sentence when you pause
+Model size         50 MB (small) to 1.8 GB         ~480 MB (``small``) to 1.6 GB
+Best on            Any computer                    NVIDIA GPU; ``small`` model on a CPU
+Platforms          Linux                           Linux and Windows
+=================  ==============================  ==========================================
+
+
+The ``nerd-dictation`` Command
+==============================
+
+The tray apps are front-ends; underneath, Linux uses the original single-file ``nerd-dictation`` script,
+which you can also run and script directly.
 
 Simple
    This is a single file Python script with minimal dependencies.
@@ -14,13 +94,7 @@ Hackable
 Zero Overhead
    As this relies on manual activation there are no background processes.
 
-Dictation is accessed manually with begin/end commands.
-
-
-Usage
-=====
-
-It is suggested to bind begin/end/cancel to shortcut keys.
+It's suggested to bind begin/end/cancel to shortcut keys.
 
 .. code-block:: sh
 
@@ -30,15 +104,11 @@ It is suggested to bind begin/end/cancel to shortcut keys.
 
    nerd-dictation end
 
-
-For details on how this can be used, see:
-``nerd-dictation --help`` and ``nerd-dictation begin --help``.
+For details see ``nerd-dictation --help`` and ``nerd-dictation begin --help``.
 
 
 Features
-========
-
-Specific features include:
+--------
 
 Numbers as Digits
    Optional conversion from numbers to digits.
@@ -50,8 +120,8 @@ Numbers as Digits
    So ``Two four six eight`` becomes ``2,468``.
 
 Time Out
-   Optionally end speech to text early when no speech is detected for a given number of seconds.
-   (without an explicit call to ``end`` which is otherwise required).
+   End dictation by itself when no words are recognized for a given number of seconds
+   (without an explicit call to ``end``, which is otherwise required).
 
 Output Type
    Output can simulate keystroke events (default) or simply print to the standard output.
@@ -65,48 +135,38 @@ Suspend/Resume
    While suspended all data is kept in memory and the process is stopped.
    Audio recording is stopped and restarted on resume.
 
-See ``nerd-dictation begin --help`` for details on how to access these options.
-
 
 Dependencies
-============
+------------
 
 - Python 3.6 (or newer).
-- The VOSK-API.
+- The VOSK-API, and optionally faster-whisper.
 - An audio recording utility (``parec`` by default).
 - An input simulation utility (``xdotool`` by default).
 
-
-Audio Recording Utilities
--------------------------
-
-You may select one of the following tools.
+Audio recording utilities, pick one:
 
 - ``parec`` command for recording from pulse-audio.
 - ``sox`` command as alternative, see the guide: `Using sox with nerd-dictation <readme-sox.rst>`_.
 - ``pw-cat`` command for recording from pipewire.
 
-
-Input Simulation Utilities
---------------------------
-
-You may select one of the following input simulation utilities.
+Input simulation utilities, pick one:
 
 - `xdotool <https://github.com/jordansissel/xdotool>`__ command to simulate input in X11.
 - `ydotool <https://github.com/ReimuNotMoe/ydotool>`__ command to simulate input anywhere (X11/Wayland/TTYs).
   See the setup guide: `Using ydotool with nerd-dictation <readme-ydotool.rst>`_.
 - `dotool <https://git.sr.ht/~geb/dotool>`__ command to simulate input anywhere (X11/Wayland/TTYs).
-- `wtype <https://github.com/atx/wtype>`__ to simulate input in Wayland".
+- `wtype <https://github.com/atx/wtype>`__ to simulate input in Wayland.
 
 
 Install
-=======
+-------
 
 .. code-block:: sh
 
    pip3 install vosk
-   git clone https://github.com/ideasman42/nerd-dictation.git
-   cd nerd-dictation
+   git clone https://github.com/YCLAAcademy/nerd-dictation-tray.git
+   cd nerd-dictation-tray
    wget https://alphacephei.com/kaldi/models/vosk-model-small-en-us-0.15.zip
    unzip vosk-model-small-en-us-0.15.zip
    mv vosk-model-small-en-us-0.15 model
@@ -119,30 +179,19 @@ To test dictation:
    # Start speaking.
    ./nerd-dictation end
 
+To avoid having to pass ``--vosk-model-dir``, move the model to the default path:
 
-- Reminder that it's up to you to bind begin/end/cancel to actions you can easily access (typically key shortcuts).
-- To avoid having to pass the ``--vosk-model-dir`` argument, copy the model to the default path:
+.. code-block:: sh
 
-  .. code-block:: sh
+   mkdir -p ~/.config/nerd-dictation
+   mv ./model ~/.config/nerd-dictation
 
-     mkdir -p ~/.config/nerd-dictation
-     mv ./model ~/.config/nerd-dictation
-
-.. hint::
-
-   Once this is working properly you may wish to download one of the larger language models for more accurate dictation.
-   They are available `here <https://alphacephei.com/vosk/models>`__.
-
-
+Larger, more accurate VOSK models are available `here <https://alphacephei.com/vosk/models>`__.
 If you prefer to use a package, see: `Packaging <package/readme.rst>`_.
 
 
-Whisper Engine (Optional)
--------------------------
-
-``--engine=WHISPER`` uses `faster-whisper <https://github.com/SYSTRAN/faster-whisper>`__ instead of VOSK.
-It's much more accurate and adds punctuation and capitals, but it types each sentence when you pause
-(``--whisper-pause``, default 0.6 seconds) rather than word by word. It runs on an NVIDIA GPU when available.
+Whisper from the Command Line
+-----------------------------
 
 .. code-block:: sh
 
@@ -152,21 +201,8 @@ It's much more accurate and adds punctuation and capitals, but it types each sen
    ./nerd-dictation end
 
 The model (``--whisper-model``, default ``large-v3-turbo``, 1.6 GB) is downloaded on first use,
-after that it works offline. The engine lives in ``nerd_dictation_whisper.py``, keep it next to ``nerd-dictation``.
-
-
-Tray App
-========
-
-This fork includes a system tray icon for starting and stopping dictation,
-with configurable global shortcuts and a settings window.
-Dictation stops by itself when no voice is heard for a while (30 seconds by default, adjustable or off in Settings),
-with a chime on start and stop.
-
-.. image:: tray/screenshot.png
-   :alt: Tray icon with its right-click menu
-
-Run ``tray/nerd-dictation-tray``, see: `Tray app <tray/README.md>`_.
+after that it works offline. Each sentence is typed after a pause (``--whisper-pause``, default 0.6 seconds).
+The engine lives in ``nerd_dictation_whisper.py``, keep it next to ``nerd-dictation``.
 
 
 Configuration
@@ -441,9 +477,9 @@ Example Configurations
 These are example configurations you may use as a reference.
 
 - `Word Replacement
-  <https://github.com/ideasman42/nerd-dictation/blob/master/examples/default/nerd-dictation.py>`__.
+  <examples/default/nerd-dictation.py>`__.
 - `Start/Finish Commands
-  <https://github.com/ideasman42/nerd-dictation/blob/master/examples/begin_end_commands/nerd-dictation.py>`__.
+  <examples/begin_end_commands/nerd-dictation.py>`__.
 
 
 Other Software
@@ -458,7 +494,7 @@ Limitations
 
 - Text from VOSK is all lower-case,
   while the user configuration can be used to set the case of common words like ``I`` this isn't very convenient
-  (see the example configuration for details).
+  (see the example configuration for details). The Whisper engine doesn't have this limitation.
 
 - For some users the delay in start up may be noticeable on systems with slower hard disks
   especially when running for the 1st time (a cold start).
@@ -467,9 +503,9 @@ Limitations
   Recording begins before any the speech-to-text components are loaded to mitigate this problem.
 
 
-Further Work
-============
+Credits and License
+===================
 
-- Support a general solution to capitalize words (proper nouns for example).
-- Possibly other speech to text engines *(only if they provide some significant benefits)*.
-- Possibly support Windows & macOS.
+Based on `nerd-dictation <https://github.com/ideasman42/nerd-dictation>`__ by Campbell Barton.
+The tray apps, Whisper engine and Windows app are additions in this fork.
+Licensed under the GNU General Public License v3, see `LICENSE <LICENSE>`_.
