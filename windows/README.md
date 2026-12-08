@@ -26,7 +26,7 @@ irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windo
 For a specific version instead of the latest:
 
 ```powershell
-$env:NERD_DICTATION_VERSION = "1.1"; irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1))) 1.1
 ```
 
 Windows may warn "Windows protected your PC" because the app isn't code-signed:

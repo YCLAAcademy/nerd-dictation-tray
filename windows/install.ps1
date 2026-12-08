@@ -1,12 +1,12 @@
 # Downloads a Nerd Dictation installer from GitHub and runs it.
 # In PowerShell, the latest version:
 #   irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
-# A specific version:
-#   $env:NERD_DICTATION_VERSION = "1.1"; irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1 | iex
-# Or, saved as a file:  .\install.ps1 -Version 1.1
+# A specific version, as the first argument:
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YCLAAcademy/nerd-dictation-tray/main/windows/install.ps1))) 1.1
+# Saved as a file: .\install.ps1 1.1   (or set $env:NERD_DICTATION_VERSION before the irm | iex line)
 # Installs for the current user only, no administrator rights needed.
 
-param([string]$Version = $env:NERD_DICTATION_VERSION)
+param([Parameter(Position = 0)][string]$Version = $env:NERD_DICTATION_VERSION)
 
 $ErrorActionPreference = "Stop"
 $repo = "YCLAAcademy/nerd-dictation-tray"
