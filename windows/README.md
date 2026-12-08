@@ -46,8 +46,14 @@ A grey microphone appears in the tray (it may be under the **^** arrow). Its col
 grey stopped, orange loading the model, green listening. Left-click it, or press Ctrl+Alt+D, to start
 and stop. Right-click for Settings, the log and Exit.
 
-To start it when you log in: press Win+R, type `shell:startup`, and create a shortcut there to
-`pyw.exe "C:\path\to\nerd-dictation-tray\windows\whisper_dictation.pyw"`.
+### Start menu and login
+
+```bat
+py windows\whisper_dictation.pyw --install
+```
+
+adds **Whisper Dictation** to the Start menu, with the microphone icon. Add `--startup` to also start it
+when you log in, and `--uninstall` removes both shortcuts. Run it again with the same Python if you move the folder.
 
 ## GPU or CPU
 

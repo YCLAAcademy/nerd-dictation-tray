@@ -343,6 +343,49 @@ def make_icon(state):
     return image
 
 
+def shortcut_paths():
+    programs = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+    return (os.path.join(programs, APP_NAME + ".lnk"), os.path.join(programs, "Startup", APP_NAME + ".lnk"))
+
+
+def install_shortcuts(startup):
+    """Add the app to the Start menu (and optionally start it at login), like the Linux tray's install.sh."""
+    if sys.platform != "win32":
+        sys.exit("--install is for Windows, on Linux use tray/install.sh.")
+    # pythonw.exe runs it without a console window.
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if not os.path.exists(pythonw):
+        pythonw = sys.executable
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    icon = os.path.join(CONFIG_DIR, "icon.ico")
+    make_icon("idle").save(icon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    start_menu, startup_link = shortcut_paths()
+    links = [start_menu] + ([startup_link] if startup else [])
+
+    def ps_quote(text):
+        return "'" + text.replace("'", "''") + "'"
+
+    script = "$s = New-Object -ComObject WScript.Shell\n"
+    for link in links:
+        script += (
+            "$l = $s.CreateShortcut({link}); $l.TargetPath = {target}; $l.Arguments = {args}; "
+            "$l.WorkingDirectory = {cwd}; $l.IconLocation = {icon}; $l.Description = {desc}; $l.Save()\n"
+        ).format(
+            link=ps_quote(link), target=ps_quote(pythonw), args=ps_quote('"{:s}"'.format(os.path.realpath(__file__))),
+            cwd=ps_quote(HERE), icon=ps_quote(icon), desc=ps_quote("Offline voice typing from the system tray"),
+        )
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], check=True)
+    for link in links:
+        print("Created", link)
+
+
+def uninstall_shortcuts():
+    for link in shortcut_paths():
+        if os.path.exists(link):
+            os.remove(link)
+            print("Removed", link)
+
+
 def hotkey_label(hotkey):
     return "+".join(part.strip("<>").capitalize() for part in hotkey.split("+"))
 
@@ -470,7 +513,17 @@ def main():
     parser.add_argument("--print", dest="print_only", action="store_true",
                         help="With --console, print the text instead of typing it.")
     parser.add_argument("--list-mics", action="store_true", help="List the microphones and exit.")
+    parser.add_argument("--install", action="store_true", help="Add Whisper Dictation to the Start menu.")
+    parser.add_argument("--startup", action="store_true", help="With --install, also start it when you log in.")
+    parser.add_argument("--uninstall", action="store_true", help="Remove the Start menu and login shortcuts.")
     args = parser.parse_args()
+
+    if args.install:
+        install_shortcuts(args.startup)
+        return
+    if args.uninstall:
+        uninstall_shortcuts()
+        return
 
     if args.list_mics:
         import sounddevice
