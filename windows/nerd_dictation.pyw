@@ -566,6 +566,15 @@ class TrayApp:
                     self.dictation.unload()
             self.on_state(self.dictation.state)
 
+    def answer_second_copies(self, lock):
+        while True:
+            try:
+                conn, _addr = lock.accept()
+                conn.close()
+            except OSError:
+                return
+            self.on_error(ALREADY_RUNNING.format(hotkey=hotkey_label(self.config["hotkey"])))
+
     def quit(self):
         self.dictation.stop()
         if self.hotkeys is not None:
@@ -872,6 +881,26 @@ def open_settings():
     subprocess.Popen([program] + args + ["--settings"])
 
 
+ALREADY_RUNNING = (
+    "Nerd Dictation is already running: its microphone is in the tray (under the ^ arrow if it's hidden). "
+    "Press {hotkey} or click it to dictate."
+)
+
+
+def notify_running_instance():
+    """Opened again while running: ask the running copy to say so, or say it here if it doesn't answer."""
+    try:
+        with socket.create_connection(("127.0.0.1", SINGLE_INSTANCE_PORT), timeout=2):
+            return
+    except OSError:
+        pass
+    if sys.platform == "win32":
+        import ctypes
+
+        message = ALREADY_RUNNING.format(hotkey=hotkey_label(load_config()["hotkey"]))
+        ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, 0x40 | 0x10000)  # Information, foreground.
+
+
 def run_settings():
     lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
@@ -984,8 +1013,13 @@ def main():
             lock.bind(("127.0.0.1", SINGLE_INSTANCE_PORT))
         except OSError:
             sys.stderr.write("{:s} is already running.\n".format(APP_NAME))
+            notify_running_instance()
             return
-        TrayApp().run()
+        lock.listen(4)
+        app = TrayApp()
+        # Opening the app again (Start menu) tells this copy to show where it is.
+        threading.Thread(target=app.answer_second_copies, args=(lock,), daemon=True).start()
+        app.run()
     sys.stdout.flush()
     sys.stderr.flush()
     # Skip interpreter shutdown, the speech engine's threads can abort it ("terminate called...").
